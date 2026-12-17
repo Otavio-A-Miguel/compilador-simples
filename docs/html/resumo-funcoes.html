@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Funções no compilador Simples: o essencial</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:13mm 13mm 14mm}
+:root{--c:#1240e0;--z:#eef2ff;--z2:#f7f8fd;--r:#cfd7f0;--m:#4b5168;--ink:#0b0d14;--w:#9a3b00}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:9.1pt/1.42 Inter,Arial,sans-serif;color:var(--ink)}
+code,pre,.mono{font-family:"JetBrains Mono",Consolas,monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+p{margin:0 0 6pt}
+p code,li code,td code{font-size:.92em;background:var(--z);padding:0 3pt;border-radius:3pt}
+h1{font:700 21pt/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 6pt}
+h2{font:700 15pt/1.1 "Space Grotesk",sans-serif;letter-spacing:-.01em;margin:0 0 7pt;display:flex;align-items:center;gap:8pt}
+h2 .k{display:inline-grid;place-items:center;width:20pt;height:20pt;border-radius:5pt;background:var(--c);color:#fff;font-size:11pt}
+h3{font:600 11pt/1.2 "Space Grotesk",sans-serif;margin:0 0 5pt}
+.page{break-after:page}
+.page:last-child{break-after:auto}
+.head{background:var(--c);color:#fff;padding:14pt 16pt 13pt;border-radius:8pt;margin-bottom:11pt}
+.head p{color:#e2e8ff;margin:0;max-width:150mm}
+.big{border:1.5pt solid var(--c);border-radius:8pt;padding:8pt 12pt;margin-bottom:10pt;font-size:9.8pt}
+.big b{color:var(--c)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9pt}
+.grid3{display:grid;grid-template-columns:1.25fr 1fr;gap:10pt}
+.grid2>*,.grid3>*{min-width:0}
+.card{border:1pt solid var(--r);border-radius:7pt;padding:8pt 10pt;background:#fff;break-inside:avoid}
+.card.z{background:var(--z2)}
+.card h3 small{font:500 8pt Inter,sans-serif;color:var(--m);margin-left:4pt}
+.tagline{font-size:8.3pt;color:var(--m);margin:0 0 4pt}
+.ex{font:8.5pt "JetBrains Mono",monospace;color:var(--c);margin-top:4pt}
+.sec{margin-top:12pt}
+/* fluxo */
+.flow{display:grid;grid-template-columns:1fr 12pt 1.55fr 12pt 1.15fr 12pt 1fr;align-items:stretch;margin-top:4pt}
+.fb{border:1pt solid var(--r);border-radius:7pt;background:var(--z2);padding:7pt 8pt}
+.fb h3{font-size:10pt;margin-bottom:4pt}
+.fb h3 small{display:block;font:500 7.5pt Inter,sans-serif;color:var(--m)}
+.arr{display:grid;place-items:center;color:var(--c);font-size:12pt;font-weight:700}
+.st{display:grid;grid-template-columns:13pt 1fr;gap:2pt 5pt;align-items:start;margin:2.5pt 0;font-size:8.1pt;line-height:1.28}
+.st b{display:grid;place-items:center;width:13pt;height:13pt;border-radius:3pt;background:var(--c);color:#fff;font:700 7.5pt Inter,sans-serif}
+.st i{font-style:normal;font:7.6pt "JetBrains Mono",monospace;color:var(--c);display:block}
+.loopbox{border-left:1.5pt dashed var(--c);padding-left:5pt;margin:3pt 0 0}
+.loopbox>span{font-size:7.5pt;color:var(--m)}
+/* code */
+.code{border:1pt solid var(--r);border-radius:6pt;overflow:hidden;background:#fafbff;break-inside:avoid;margin-bottom:8pt}
+.code .ch{padding:3pt 8pt;background:var(--z);border-bottom:1pt solid var(--r);font:600 7.8pt "JetBrains Mono",monospace;color:var(--m)}
+.code pre{margin:0;padding:5pt 0;font-size:7.5pt;line-height:1.42;white-space:pre}
+.code pre span.l{display:block;padding:0 8pt}
+.code pre span.l.nw{background:#e2e9ff;box-shadow:inset 2pt 0 var(--c)}
+.cm{color:#6b7190;font-style:italic}
+.kw{color:var(--c);font-weight:600}
+.s1{color:var(--w)}
+.tk{font-weight:600}
+.mk{display:inline-block;background:var(--c);color:#fff;font:700 7pt Inter,sans-serif;padding:0 3pt;border-radius:2pt;font-style:normal}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:8.1pt}
+th{font:600 7.6pt Inter,sans-serif;color:var(--m);text-align:left;padding:3pt 5pt;border-bottom:1pt solid var(--r)}
+td{padding:3pt 5pt;border-bottom:.6pt solid var(--r);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.mono,.tab td{font-family:"JetBrains Mono",monospace;font-size:7.9pt}
+td.mono{white-space:nowrap}
+tr.L td{background:var(--z2)}
+tr.hl td{background:#e2e9ff}
+tr.gone td{color:#9aa0b8;text-decoration:line-through}
+/* par[] boxes */
+.par{display:flex;gap:3pt;align-items:center;margin:4pt 0}
+.par span{width:30pt;height:18pt;border:1pt solid var(--r);display:grid;place-items:center;font:600 8pt "JetBrains Mono",monospace;border-radius:3pt;background:#fff}
+.par span.f{background:var(--c);color:#fff;border-color:var(--c)}
+.par em{font:normal 8pt Inter,sans-serif;color:var(--m);margin-left:4pt}
+/* stack */
+.stack{display:grid;grid-template-columns:22pt 1fr 32pt 1.2fr;font-size:8.6pt;border:1pt solid var(--r);border-radius:6pt;overflow:hidden}
+.stack>div{padding:4pt 6pt;border-bottom:.6pt solid var(--r);display:flex;align-items:center}
+.stack .a{font:600 8pt "JetBrains Mono",monospace;color:var(--m);justify-content:flex-end}
+.stack .v{font-weight:600}
+.stack .o{font:700 8.5pt "JetBrains Mono",monospace;color:var(--c)}
+.stack .w{font-size:8pt;color:var(--m)}
+.stack .fn{background:#e9eeff}
+.stack .ca{background:#fff}
+.stack .ret{background:#d6e1ff}
+.stack .gl{background:#f3f3f6;color:#6d7288}
+.stack .hd{background:var(--z);font:600 7.6pt Inter,sans-serif;color:var(--m)}
+.legend{display:flex;gap:10pt;font-size:7.8pt;color:var(--m);margin-top:4pt;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:4pt}
+.legend i{width:10pt;height:10pt;border-radius:2pt;border:1pt solid var(--r)}
+/* pilha semantica */
+.ps{display:grid;grid-template-columns:50pt 1fr;gap:3pt 6pt;align-items:center;font-size:8.3pt}
+.ps .lab{color:var(--m)}
+.chips{display:flex;gap:3pt;flex-wrap:wrap}
+.chip{font:7.9pt "JetBrains Mono",monospace;padding:1pt 4pt;border:1pt solid var(--r);border-radius:3pt;background:#fff}
+.chip.t{border-color:var(--c);color:var(--c);font-weight:600}
+.chip.o{color:#9aa0b8}
+/* stages */
+.stages{display:grid;grid-template-columns:1fr 10pt 1fr 10pt 1fr;align-items:stretch}
+.stg{border:1pt solid var(--r);border-radius:7pt;padding:7pt 8pt;background:var(--z2)}
+.stg h3{font-size:10pt;margin-bottom:3pt}
+.stg ul{margin:0;padding-left:11pt;font-size:8.4pt}
+.stg li{margin-bottom:2pt}
+/* side by side listing */
+.lst{font:8pt/1.42 "JetBrains Mono",monospace}
+.lst .r{display:grid;grid-template-columns:16pt 1fr auto;gap:5pt;padding:0 6pt}
+.lst .r .ln{color:#9aa0b8;text-align:right}
+.lst .r .tg{display:inline-block;min-width:12pt;text-align:center;background:var(--c);color:#fff;border-radius:2pt;font:700 7pt Inter,sans-serif;padding:0 2pt;margin-left:2pt}
+.lst .r.b{color:#8a90a8}
+.lst .r.on{background:#eef2ff}
+.mv .r{grid-template-columns:16pt 16pt 30pt 1fr auto}
+.mv .lb{color:var(--c);font-weight:600}
+.warn{list-style:none;padding:0;margin:0;font-size:8.8pt}
+.warn li{padding:4pt 0 4pt 18pt;position:relative;border-bottom:.6pt solid var(--r)}
+.warn li::before{content:"!";position:absolute;left:0;top:4pt;width:12pt;height:12pt;border-radius:50%;background:var(--w);color:#fff;font:700 8pt/12pt Inter,sans-serif;text-align:center}
+.note{font-size:8pt;color:var(--m)}
+code,pre,.mono,.lst,.lst *,.chip,.ex,.tab td,td.mono,.st i,.par span,.stack .a,.stack .o,.code .ch{font-variant-ligatures:none!important;font-feature-settings:"liga" 0,"calt" 0!important}
+</style>
+</head>
+<body>
+
+<!-- ================= PÁGINA 1 ================= -->
+<section class="page">
+  <div class="head">
+    <h1>Funções no compilador Simples: o essencial</h1>
+    <p>O que foi adicionado ao compilador para aceitar <code style="background:rgba(255,255,255,.18);color:#fff">fn … fimfn</code>, parâmetros, <code style="background:rgba(255,255,255,.18);color:#fff">retorne</code> e chamadas, com os trechos de código que importam. Exemplo usado do começo ao fim: o exemplo 2 do enunciado, <code style="background:rgba(255,255,255,.18);color:#fff">maior(x y)</code>.</p>
+  </div>
+
+  <div class="big">
+    <b>A ideia central.</b> O compilador lê o programa <b>uma vez só</b>. Enquanto lê, ele faz três coisas ao mesmo tempo: <b>confere</b> se está certo, <b>anota</b> na tabela de símbolos e <b>escreve</b> o código no arquivo <code>.mvs</code> (cada <code>fprintf(yyout, ...)</code> é "escreva esta linha"). O compilador não executa nada: quem executa o <code>.mvs</code> é a MVS, depois.
+  </div>
+
+  <h2>As quatro estruturas</h2>
+  <p class="tagline" style="margin-bottom:7pt">Quase toda dúvida vem de misturar estas quatro. Duas existem só enquanto o compilador roda; uma é a saída; a outra só existe quando a MVS executa.</p>
+  <div class="grid2">
+    <div class="card z"><h3>Arquivo .mvs <small>saída do compilador</small></h3>
+      <p><b>O código.</b> É onde a função "vira" instruções da MVS. Cada pedaço é escrito por uma ação diferente.</p>
+      <div class="ex">L1 ENSP · AMEM 1 · ARZL -5 · RTSP 2</div></div>
+    <div class="card z"><h3>Tabela de símbolos <small>tabsimb · compilação</small></h3>
+      <p><b>A ficha de cada nome.</b> Só o sintático preenche, sempre com <code>inseresimbolo</code>. A função ganhou: escopo, categoria, rótulo e a assinatura.</p>
+      <div class="ex">nome tipo end esc cat rot npar par[]</div></div>
+    <div class="card z"><h3>Pilha semântica <small>Pilha · compilação</small></h3>
+      <p><b>O rascunho do compilador.</b> Passa informação de uma ação para outra. <b>Não verifica nada</b>, só guarda pares (valor, etiqueta):</p>
+      <div class="ex">'t' tipo  'r' rótulo  'c' nº de globais<br>'p' posição na tabela  'n' nº de argumentos</div></div>
+    <div class="card z"><h3>Pilha da MVS <small>M[] · execução</small></h3>
+      <p><b>Os valores de verdade</b>: variáveis, parâmetros, a resposta da função, o endereço de volta. Registradores: <code>s</code> topo, <code>i</code> instrução atual, <code>d</code> ponto de referência da função.</p>
+      <div class="ex">M[2] = 7 (a resposta)</div></div>
+  </div>
+
+  <div class="sec">
+    <h2>O fluxo inteiro</h2>
+    <div class="flow">
+      <div class="fb"><h3>Léxico<small>lexico.l</small></h3>
+        <div class="st"><b>1</b><span>tokens novos<i>fn fimfn retorne</i><i>maior( → T_IDFUNC</i></span></div>
+      </div>
+      <div class="arr">›</div>
+      <div class="fb"><h3>Declaração da função<small>sintatico.y + utils.c</small></h3>
+        <div class="st"><b>2</b><span>pula as funções<i>DSVS L0</i></span></div>
+        <div class="loopbox"><span>para cada fn … fimfn</span>
+          <div class="st"><b>3</b><span>cabeçalho: ficha FUN<i>L1 ENSP</i></span></div>
+          <div class="st"><b>4</b><span>parâmetros: ficha PAR, par[], npar</span></div>
+          <div class="st"><b>5</b><span>no ")": endereços negativos</span></div>
+          <div class="st"><b>6</b><span>variáveis locais<i>AMEM 1</i></span></div>
+          <div class="st"><b>7</b><span>comandos do corpo<i>CRVL / ARZL</i></span></div>
+          <div class="st"><b>8</b><span>retorne (quantos quiser)<i>ARZL DMEM RTSP</i></span></div>
+          <div class="st"><b>9</b><span>fimfn: tira as locais da tabela</span></div>
+        </div>
+        <div class="st"><b>2</b><span>começa o principal<i>L0 NADA</i></span></div>
+      </div>
+      <div class="arr">›</div>
+      <div class="fb"><h3>Chamada<small>sintatico.y</small></h3>
+        <div class="st"><b>10</b><span>maior( prepara<i>AMEM 1</i></span></div>
+        <div class="st"><b>11</b><span>cada argumento é conferido<i>CRVG 0 · CRVG 1</i></span></div>
+        <div class="st"><b>12</b><span>")" fecha<i>SVCP · DSVS L1</i></span></div>
+      </div>
+      <div class="arr">›</div>
+      <div class="fb"><h3>Execução<small>mvs.c (não mudou)</small></h3>
+        <div class="st"><b>13</b><span>vai e volta<i>SVCP ENSP RTSP</i></span></div>
+        <p class="note" style="margin-top:5pt">A resposta fica no topo da pilha para quem chamou.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PÁGINA 2 ================= -->
+<section class="page">
+  <h2><span class="k">A</span>Declaração da função</h2>
+  <p>O léxico entrega <code>maior(</code> como um token só, <code>T_IDFUNC</code>: o Flex pega o casamento mais longo e o <code>(</code> é apagado do <code>atomo</code>. Por isso o nome tem que vir colado no parêntese. A partir daí, a regra <code>funcao</code> faz tudo com <b>quatro ações</b>, que rodam na ordem da leitura:</p>
+
+  <div class="grid3">
+    <div>
+      <div class="code"><div class="ch">sintatico.y · regra funcao (resumida)</div><pre><code>funcao
+    : T_FN tipo T_IDFUNC
+        {   /* ação 1: cabeçalho */
+            strcpy(elemtab.nome, atomo);
+            elemtab.tipo = tipo;   elemtab.esc = 'G';
+            elemtab.cat = FUN;     elemtab.rot = ++rotulo;
+            elemtab.npar = 0;
+            inseresimbolo(elemtab);
+            posfunc = topotab;
+            escopo = 'L';   contavar = 0;
+            fprintf(yyout, "L%d\tENSP\n", rotulo);
+        }
+      lista_parametros T_FECHA
+        { ajustaparametros(posfunc); }   /* ação 2 */
+      variaveis
+        {   /* ação 3: depois das locais */
+            if (contavar > 0)
+                fprintf(yyout, "\tAMEM\t%d\n", contavar);
+        }
+      T_INICIO lista_comandos T_FIMFN
+        {   /* ação 4: no fimfn */
+            removelocais();   escopo = 'G';   posfunc = -1;
+        }
+    ;</code></pre></div>
+    </div>
+    <div>
+      <table>
+        <thead><tr><th>ação</th><th>o que faz</th><th>escreve</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mk">1</span></td><td>Cria a ficha da função: <b>FUN</b>, escopo <b>G</b> (fica visível depois), rótulo novo. <code>posfunc</code> guarda onde ela está; <code>escopo = 'L'</code>; <code>contavar = 0</code> para contar as locais.</td><td class="mono">L1 ENSP</td></tr>
+          <tr><td class="mono">param.</td><td>Cada parâmetro vira ficha <b>PAR</b> (escopo L) e monta a assinatura (abaixo).</td><td>nada</td></tr>
+          <tr><td><span class="mk">2</span></td><td>Com o total de parâmetros conhecido, calcula os endereços.</td><td>nada</td></tr>
+          <tr><td><span class="mk">3</span></td><td>As locais já foram lidas e <code>contavar</code> sabe quantas são. Se houver, reserva espaço.</td><td class="mono">AMEM 1</td></tr>
+          <tr><td><span class="mk">4</span></td><td>Tira parâmetros e locais da tabela. A ficha <b>FUN fica</b>. Não escreve nada.</td><td>nada</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:5pt"><code>posfunc = -1</code> significa "fora de função". -1 porque nenhuma posição da tabela é negativa.</p>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:4pt">
+    <div class="card">
+      <h3>Parâmetros: a assinatura</h3>
+      <div class="code" style="margin-bottom:5pt"><div class="ch">sintatico.y · regra parametro</div><pre><code data-new="1-3">tabsimb[posfunc].par[tabsimb[posfunc].npar]
+    = tipo;
+tabsimb[posfunc].npar++;</code></pre></div>
+      <p>Escreve na ficha <b>da função</b>, não na do parâmetro. <code>npar</code> é quantos já foram lidos e também a próxima posição livre de <code>par[]</code>. Lido da <b>esquerda para a direita</b>:</p>
+      <div class="par"><span class="f">INT</span><span>&nbsp;</span><span>&nbsp;</span><em>depois de "inteiro a": npar = 1</em></div>
+      <div class="par"><span class="f">INT</span><span class="f">INT</span><span>&nbsp;</span><em>depois de "inteiro b": npar = 2</em></div>
+      <p class="note">Aqui só se <b>guarda</b>. A conferência dos argumentos acontece na chamada.</p>
+    </div>
+    <div class="card">
+      <h3>No ")": ajustaparametros</h3>
+      <div class="code" style="margin-bottom:5pt"><div class="ch">utils.c</div><pre><code data-new="1-7">void ajustaparametros(int pos)
+{
+    int n = tabsimb[pos].npar;
+    for (int i = 1; i &lt;= n; i++)
+        tabsimb[pos + i].end = -(n + 3) + i;
+    tabsimb[pos].end = -(n + 3);
+}</code></pre></div>
+      <p>Endereços negativos, contados a partir de <code>d</code>. Só dá para calcular no <code>)</code>, quando o <code>n</code> é conhecido.</p>
+      <table class="tab"><tbody>
+        <tr><td>função (resposta)</td><td>-(n+3)</td><td class="n">-5</td></tr>
+        <tr><td>a, 1º parâmetro</td><td>-(n+3)+1</td><td class="n">-4</td></tr>
+        <tr><td>b, 2º parâmetro</td><td>-(n+3)+2</td><td class="n">-3</td></tr>
+      </tbody></table>
+      <p class="note" style="margin-top:4pt">O 3 = 2 posições de controle (endereço de volta e d antigo) + 1 da resposta.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PÁGINA 3 ================= -->
+<section class="page">
+  <h2><span class="k">B</span>A tabela de símbolos e a pilha da MVS</h2>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Tabela antes do fimfn</h3>
+      <table class="tab">
+        <thead><tr><th>#</th><th>nome</th><th>tipo</th><th>end</th><th>esc</th><th>cat</th><th>rot</th><th>npar</th><th>par[]</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>x</td><td>int</td><td class="n">0</td><td>G</td><td>var</td><td></td><td></td><td></td></tr>
+          <tr><td>1</td><td>y</td><td>int</td><td class="n">1</td><td>G</td><td>var</td><td></td><td></td><td></td></tr>
+          <tr class="hl"><td>2</td><td>maior</td><td>int</td><td class="n">-5</td><td>G</td><td>fun</td><td>L1</td><td class="n">2</td><td>int int</td></tr>
+          <tr class="L"><td>3</td><td>a</td><td>int</td><td class="n">-4</td><td>L</td><td>par</td><td></td><td></td><td></td></tr>
+          <tr class="L"><td>4</td><td>b</td><td>int</td><td class="n">-3</td><td>L</td><td>par</td><td></td><td></td><td></td></tr>
+          <tr class="L"><td>5</td><td>c</td><td>log</td><td class="n">0</td><td>L</td><td>var</td><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:4pt">Impressa pelo <code>mostratabela</code> com o DEBUG ligado.</p>
+    </div>
+    <div class="card">
+      <h3>Depois do fimfn: removelocais</h3>
+      <div class="code" style="margin-bottom:6pt"><div class="ch">utils.c</div><pre><code data-new="1-5">void removelocais()
+{
+    while (topotab >= 0 &amp;&amp; tabsimb[topotab].esc == 'L')
+        topotab--;
+}</code></pre></div>
+      <table class="tab"><tbody>
+        <tr><td>0</td><td>x</td><td>G var</td></tr>
+        <tr><td>1</td><td>y</td><td>G var</td></tr>
+        <tr class="hl"><td>2</td><td>maior</td><td>G fun · fica para ser chamada</td></tr>
+        <tr class="gone"><td>3–5</td><td>a, b, c</td><td>L · removidos (topotab 5 → 2)</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="sec grid3" style="grid-template-columns:1.15fr 1fr">
+    <div>
+      <h3>O registro de ativação: a pilha da MVS dentro de maior(3, 7)</h3>
+      <div class="stack">
+        <div class="hd">M[]</div><div class="hd">valor</div><div class="hd">end.</div><div class="hd">quem colocou</div>
+        <div class="a fn">7</div><div class="v fn">c (local)</div><div class="o fn">d+0</div><div class="w fn">AMEM 1 da função</div>
+        <div class="a fn">6</div><div class="v fn">-1 (d antigo)</div><div class="o fn">d-1</div><div class="w fn">ENSP</div>
+        <div class="a ca">5</div><div class="v ca">32 (endereço de volta)</div><div class="o ca">d-2</div><div class="w ca">SVCP</div>
+        <div class="a ca">4</div><div class="v ca">7 (b)</div><div class="o ca">d-3</div><div class="w ca">CRVG 1, o argumento y</div>
+        <div class="a ca">3</div><div class="v ca">3 (a)</div><div class="o ca">d-4</div><div class="w ca">CRVG 0, o argumento x</div>
+        <div class="a ret">2</div><div class="v ret">resposta</div><div class="o ret">d-5</div><div class="w ret">AMEM 1 do chamador</div>
+        <div class="a gl">1</div><div class="v gl">7 (y)</div><div class="o gl"></div><div class="w gl">global</div>
+        <div class="a gl" style="border-bottom:0">0</div><div class="v gl" style="border-bottom:0">3 (x)</div><div class="o gl" style="border-bottom:0"></div><div class="w gl" style="border-bottom:0">global</div>
+      </div>
+      <div class="legend"><span><i style="background:#e9eeff"></i>empilhado pela função</span><span><i style="background:#fff"></i>empilhado pela chamada</span><span><i style="background:#d6e1ff"></i>a caixinha da resposta</span><span>topo em cima · d = 7</span></div>
+    </div>
+    <div>
+      <div class="card z" style="margin-top:16pt">
+        <h3>Por que endereços relativos a d</h3>
+        <p>A função não sabe em que posição real da memória vai estar: depende de quem chamou. Ela só sabe a <b>distância até d</b>. Por isso o compilador já pode escrever <code>CRVL -4</code> para <code>a</code>: com <code>d = 7</code>, cai em <code>M[3]</code>.</p>
+        <p>Cada chamada tem seu próprio <code>d</code>. É isso que permite <b>recursão</b> (exemplo 4, fatorial).</p>
+      </div>
+      <div class="card z" style="margin-top:8pt">
+        <h3>A resposta não é global</h3>
+        <p>O nome <code>maior</code> é global na <b>tabela</b> (dá para chamá-lo em qualquer lugar). O <b>valor</b> fica na caixinha <code>d-5</code> que o chamador abriu, por isso o retorne usa <code>ARZL</code> (L de local). Depois de usado, ele some da pilha.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PÁGINA 4 ================= -->
+<section class="page">
+  <h2><span class="k">C</span>O retorne</h2>
+  <div>
+    <div class="code"><div class="ch">sintatico.y · regra retorno</div><pre><code data-new="3-12">retorno
+    : T_RETORNE expressao
+        {
+            int t = desempilha('t');
+            if (posfunc == -1)
+                yyerror("O comando retorne so pode ser usado dentro de uma funcao");
+            if (t != tabsimb[posfunc].tipo)
+                yyerror("Tipo do retorne incompativel com o tipo da funcao");
+            fprintf(yyout, "\tARZL\t%d\n", tabsimb[posfunc].end);
+            if (contavar > 0)   // contavar = numero de variaveis locais
+                fprintf(yyout, "\tDMEM\t%d\n", contavar);
+            fprintf(yyout, "\tRTSP\t%d\n", tabsimb[posfunc].npar);
+        }
+    ;</code></pre></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <p>Quando a ação roda, o código da expressão já foi escrito e o tipo dela está no topo da pilha semântica.</p>
+      <table>
+        <tbody>
+          <tr><td><b>confere</b></td><td>está dentro de função? tipo da expressão = tipo da função?</td></tr>
+          <tr><td class="mono">ARZL -5</td><td>põe o valor na caixinha da resposta</td></tr>
+          <tr><td class="mono">DMEM 1</td><td>tira as locais, para o topo voltar a ser o d antigo</td></tr>
+          <tr><td class="mono">RTSP 2</td><td>volta para quem chamou, tirando os 2 parâmetros</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p><b>Fora de função:</b> <code>posfunc == -1</code> quer dizer "estou no principal". Ali não há de onde voltar, e <code>tabsimb[-1]</code> nem existe.</p>
+      <p><b>Vários pontos de saída:</b> a regra <code>comando</code> ganhou <code>| retorno</code>, então o retorne é só mais um comando. Cada um gera seu próprio <code>ARZL DMEM RTSP</code>. No exemplo há dois, no <code>entao</code> e no <code>senao</code>.</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="k">D</span>A chamada: preparar, conferir, fechar</h2>
+    <div class="stages">
+      <div class="stg"><h3>1. Lê <code>maior(</code></h3>
+        <ul><li>procura o nome e confere se é <b>FUN</b></li><li>escreve <code>AMEM 1</code>: a caixinha da resposta, <b>antes</b> dos argumentos</li><li>anota <code>(pos,'p')</code> e <code>(0,'n')</code></li></ul></div>
+      <div class="arr">›</div>
+      <div class="stg"><h3>2. Cada argumento</h3>
+        <ul><li>a expressão escreve seu código (<code>CRVG 0</code>)</li><li>tira <code>t</code>, <code>n</code>, <code>p</code></li><li>sobrando? <code>narg == npar</code> é erro</li><li>tipo certo? <code>t == par[narg]</code></li><li>devolve <code>p</code> e <code>n+1</code></li></ul></div>
+      <div class="arr">›</div>
+      <div class="stg"><h3>3. Lê o <code>)</code></h3>
+        <ul><li>tira <code>n</code> e <code>p</code></li><li>faltando? <code>narg != npar</code> é erro</li><li>escreve <code>SVCP</code> e <code>DSVS L1</code> (o <code>rot</code> da ficha)</li><li>empilha o tipo da função como <code>'t'</code>: para fora, a chamada é só um valor</li></ul></div>
+    </div>
+
+    <div class="grid2" style="margin-top:9pt;grid-template-columns:1.08fr .92fr">
+      <div class="code"><div class="ch">sintatico.y · lista_argumentos (a conferência, um argumento por vez)</div><pre><code>| lista_argumentos expressao
+    {
+        int t = desempilha('t');
+        int narg = desempilha('n');
+        int pos = desempilha('p');
+        if (narg == tabsimb[pos].npar)
+            yyerror("Numero de argumentos maior ...");
+        if (t != tabsimb[pos].par[narg])
+            yyerror("Tipo do argumento incompativel ...");
+        empilha(pos, 'p');
+        empilha(narg + 1, 'n');
+    }</code></pre></div>
+      <div class="card">
+        <h3>Pilha semântica durante <code>maior(x y)</code></h3>
+        <div class="ps">
+          <span class="lab">início</span><span class="chips"><i class="chip o">(2,c)</i></span>
+          <span class="lab">maior(</span><span class="chips"><i class="chip o">(2,c)</i><i class="chip">(2,p)</i><i class="chip t">(0,n)</i></span>
+          <span class="lab">x lido</span><span class="chips"><i class="chip o">(2,c)</i><i class="chip">(2,p)</i><i class="chip">(0,n)</i><i class="chip t">(INT,t)</i></span>
+          <span class="lab">conferido</span><span class="chips"><i class="chip o">(2,c)</i><i class="chip">(2,p)</i><i class="chip t">(1,n)</i></span>
+          <span class="lab">y conferido</span><span class="chips"><i class="chip o">(2,c)</i><i class="chip">(2,p)</i><i class="chip t">(2,n)</i></span>
+          <span class="lab">)</span><span class="chips"><i class="chip o">(2,c)</i><i class="chip t">(INT,t)</i></span>
+          <span class="lab">escreva</span><span class="chips"><i class="chip o">(2,c)</i></span>
+        </div>
+        <p class="note" style="margin-top:5pt">Base à esquerda, topo à direita. Quem verifica são os <code>if</code>: comparam o que está na pilha (o que foi <b>lido</b>) com a tabela (o que foi <b>declarado</b>). Com pilha, chamadas aninhadas como <code>quadrado(quadrado(x))</code> não se atrapalham.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PÁGINA 5 ================= -->
+<section class="page">
+  <h2><span class="k">E</span>Na MVS: a ida e a volta</h2>
+  <div class="grid3" style="grid-template-columns:1.25fr 1fr">
+    <div>
+      <table>
+        <thead><tr><th>instrução</th><th>quem escreve</th><th>o que faz na execução</th></tr></thead>
+        <tbody>
+          <tr><td class="mono"><b>SVCP</b></td><td>a chamada (no ")")</td><td>empilha o <b>endereço de volta</b> (<code>i + 2</code>, a instrução depois do DSVS). É o marcador de página.</td></tr>
+          <tr><td class="mono"><b>ENSP</b></td><td>a função (no cabeçalho)</td><td>empilha o <b>d antigo</b> e faz <code>d = s + 1</code>. "Agora meu ponto de referência é aqui."</td></tr>
+          <tr><td class="mono"><b>RTSP n</b></td><td>cada retorne</td><td><code>d</code> = d antigo, <code>i</code> = endereço de volta, e tira <b>n parâmetros + 2</b> de controle. Só a resposta fica.</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:6pt">Com x = 3 e y = 7, depois do <code>RTSP 2</code> a pilha fica só com <code>M[0]=3</code>, <code>M[1]=7</code> e a resposta <code>M[2]=7</code> no topo. O <code>ESCR</code> escreve 7.</p>
+    </div>
+    <div class="code"><div class="ch">mvs.c (já existia)</div><pre><code>case SVCP:
+    s = s + 1;   M[s] = i + 2;   i++;   break;
+case ENSP:
+    s = s + 1;   M[s] = d;   d = s + 1;   i++;   break;
+case RTSP:
+{   int nropar = P[i].o;
+    d = M[s];
+    i = M[s - 1];
+    s = s - (nropar + 2);
+    break;
+}</code></pre></div>
+  </div>
+
+  <div class="sec grid2" style="grid-template-columns:.95fr 1.05fr">
+    <div class="card" style="padding:7pt 0">
+      <h3 style="padding:0 8pt">Exemplo 2: o programa</h3>
+      <div class="lst" id="src"></div>
+    </div>
+    <div class="card" style="padding:7pt 0">
+      <h3 style="padding:0 8pt">A tradução (.mvs), com o passo que gerou cada linha</h3>
+      <div class="lst mv" id="mvs" style="column-count:2;column-gap:4pt"></div>
+      <p class="note" style="padding:4pt 8pt 0;margin:0">Linhas cinza vêm do código-base. Os números são os passos do fluxo da página 1. Saída real do compilador, igual à do enunciado.</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>Pegadinhas</h2>
+    <ul class="warn">
+      <li><b>O <code>fimfn</code> não gera instrução.</b> A saída é sempre por um <code>RTSP</code>, e o compilador não confere se todo caminho termina em retorne.</li>
+      <li><b>A pilha semântica só guarda.</b> Quem verifica são os <code>if</code> das ações, comparando a pilha com a tabela.</li>
+      <li><b>Por que guardar <code>(2,'c')</code>:</b> cada função zera <code>contavar</code>; no <code>fimprograma</code> ele vale o nº de locais da última função, então o DMEM final usa o valor guardado na pilha.</li>
+      <li><b>L0 é fixo</b> porque todo rótulo é criado com <code>++rotulo</code> (começa em L1); o 0 nunca é usado por outra regra.</li>
+      <li><b>Nome colado no "(".</b> <code>maior (x y)</code> com espaço vira <code>T_IDENTIF</code> e dá erro.</li>
+      <li><b>Erros apontam a linha seguinte</b> no retorne: o Bison só sabe que a expressão acabou quando lê o próximo token.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+{
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])')|\b(int|char|void|for|if|else|while|return|case|break)\b|\b(T_[A-Z]+)\b/g;
+  const hl = src => { let o = '', last = 0, m; re.lastIndex = 0;
+    while ((m = re.exec(src))) { o += esc(src.slice(last, m.index)); const c = m[1] ? 'cm' : m[2] ? 's1' : m[3] ? 'kw' : 'tk';
+      o += '<span class="' + c + '">' + esc(m[0]).split('\n').join('</span>\n<span class="' + c + '">') + '</span>'; last = re.lastIndex; }
+    return o + esc(src.slice(last)); };
+  const list = t => { const out = []; (t || '').split(',').forEach(p => { if (!p) return; const [a, b] = p.split('-').map(Number); for (let i = a; i <= (b || a); i++) out.push(i); }); return out; };
+  document.querySelectorAll('pre code').forEach(el => {
+    const src = el.textContent.replace(/^\n/, '').replace(/\s+$/, '');
+    const nw = new Set(list(el.dataset.new));
+    el.innerHTML = hl(src).split('\n').map((l, i) => '<span class="l' + (nw.has(i + 1) ? ' nw' : '') + '">' + (l || ' ') + '</span>').join('');
+  });
+  const S = [['programa teste2',''],['inteiro x y',''],['fn inteiro maior(inteiro a inteiro b)','1-5'],['logico c','6'],['inicio',''],['   c <- a > b','7'],['   se c','7'],['      entao retorne a','8'],['      senao retorne b','8'],['   fimse',''],['fimfn','9'],['inicio','2'],['   leia x',''],['   leia y',''],['   escreva maior(x y)','10-13'],['fimprograma','']];
+  document.getElementById('src').innerHTML = S.map((r, i) => '<div class="r' + (r[1] ? ' on' : '') + '"><span class="ln">' + (i + 1) + '</span><span style="white-space:pre">' + esc(r[0]) + '</span><span>' + (r[1] ? '<span class="tg">' + r[1] + '</span>' : '') + '</span></div>').join('');
+  const M = [['','INPP','',0],['','AMEM','2',0],['','DSVS','L0',2],['L1','ENSP','',3],['','AMEM','1',6],['','CRVL','-4',7],['','CRVL','-3',7],['','CMMA','',0],['','ARZL','0',7],['','CRVL','0',7],['','DSVF','L2',0],['','CRVL','-4',7],['','ARZL','-5',8],['','DMEM','1',8],['','RTSP','2',8],['','DSVS','L3',0],['L2','NADA','',0],['','CRVL','-3',7],['','ARZL','-5',8],['','DMEM','1',8],['','RTSP','2',8],['L3','NADA','',0],['L0','NADA','',2],['','LEIA','',0],['','ARZG','0',0],['','LEIA','',0],['','ARZG','1',0],['','AMEM','1',10],['','CRVG','0',11],['','CRVG','1',11],['','SVCP','',12],['','DSVS','L1',12],['','ESCR','',0],['','DMEM','2',0],['','FIMP','',0]];
+  document.getElementById('mvs').innerHTML = M.map((r, i) => '<div class="r' + (r[3] ? '' : ' b') + '" style="break-inside:avoid"><span class="ln">' + (i + 1) + '</span><span class="lb">' + r[0] + '</span><span>' + r[1] + '</span><span>' + r[2] + '</span><span>' + (r[3] ? '<span class="tg">' + r[3] + '</span>' : '') + '</span></div>').join('');
+}
+</script>
+</body>
+</html>

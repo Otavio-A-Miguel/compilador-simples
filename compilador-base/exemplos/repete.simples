@@ -1,0 +1,17 @@
+programa tipos
+    inteiro a 
+    inteiro c
+    logico b
+inicio 
+    leia a
+    c <- 1
+    b <- V
+    enquanto b faca 
+        escreva c 
+        c <- c + 1
+        se c > a 
+            entao b <- F
+            senao b <- V
+        fimse
+    fimenquanto
+fimprograma

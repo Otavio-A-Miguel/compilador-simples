@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Como funciona o compilador Simples</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:12mm 12mm 12mm}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:9.5pt/1.45 Inter,Arial,sans-serif;color:#0b0d14}
+*{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.head{background:#1240e0;color:#fff;border-radius:8pt;padding:11pt 14pt;margin-bottom:8pt}
+h1{font:700 20pt/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 5pt}
+.head p{margin:0;color:#e2e8ff;font-size:9.3pt}
+.head code{background:rgba(255,255,255,.18);color:#fff;padding:0 3pt;border-radius:3pt;font:8.6pt "JetBrains Mono",monospace}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:Inter,Arial,sans-serif}
+svg .m{font-family:"JetBrains Mono",Consolas,monospace}
+.legend{display:flex;gap:14pt;flex-wrap:wrap;font-size:8.3pt;color:#4b5168;margin-top:5pt}
+.legend span{display:inline-flex;align-items:center;gap:5pt}
+.legend i{width:11pt;height:11pt;border-radius:2.5pt;display:inline-block}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>Como funciona o compilador Simples</h1>
+  <p>Tudo acontece numa passada só. O sintático (Bison) comanda: pede tokens ao léxico (Flex) e, cada vez que completa uma regra, executa a ação semântica, que confere, anota e escreve o <code>.mvs</code>. Só depois a MVS executa o <code>.mvs</code>.</p>
+</div>
+
+<svg viewBox="0 0 830 1012" role="img" aria-label="Fluxograma do compilador Simples: main chama yyparse, que pede tokens ao yylex; a cada regra completada executa a ação semântica, que usa a tabela de símbolos e a pilha semântica, confere erros e escreve o .mvs; ao completar a regra programa, o arquivo é fechado e a MVS executa">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1240e0"/></marker>
+    <marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>
+  </defs>
+
+  <!-- painel: como o simples é construído -->
+  <rect x="560" y="8" width="260" height="140" rx="8" fill="#f7f8fd" stroke="#cfd7f0"/>
+  <text x="574" y="30" font-size="12" font-weight="700">Antes: como o simples é feito</text>
+  <text x="574" y="46" font-size="10" fill="#4b5168">o makefile roda três ferramentas</text>
+  <text class="m" x="574" y="68" font-size="10.5" xml:space="preserve">lexico.l    --flex--&gt;  lexico.c</text>
+  <text class="m" x="574" y="86" font-size="10.5" xml:space="preserve">sintatico.y --bison--&gt; sintatico.c</text>
+  <text class="m" x="574" y="102" font-size="10.5" xml:space="preserve">                       sintatico.h</text>
+  <text class="m" x="574" y="120" font-size="10.5">gcc sintatico.c -o simples</text>
+  <text x="574" y="138" font-size="10" fill="#4b5168">lexico.c e utils.c entram por #include</text>
+
+  <!-- N1 início -->
+  <rect x="245" y="18" width="200" height="36" rx="18" fill="#1240e0"/>
+  <text class="m" x="345" y="41" font-size="13" fill="#fff" text-anchor="middle" font-weight="600">./simples teste2</text>
+  <line x1="345" y1="54" x2="345" y2="76" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- N2 main -->
+  <rect x="180" y="78" width="330" height="54" rx="8" fill="#eef2ff" stroke="#1240e0" stroke-width="1.5"/>
+  <text x="345" y="100" font-size="12.5" text-anchor="middle" font-weight="600">main abre teste2.simples e cria teste2.mvs</text>
+  <text x="345" y="119" font-size="12" text-anchor="middle">e chama <tspan class="m">yyparse()</tspan>  (sintatico.y)</text>
+  <line x1="345" y1="132" x2="345" y2="154" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- N3 léxico -->
+  <rect x="180" y="156" width="330" height="62" rx="8" fill="#e3f4f1" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="345" y="177" font-size="12.5" text-anchor="middle" font-weight="700" fill="#0b4f49">yylex lê o próximo token (lexico.l)</text>
+  <text x="345" y="195" font-size="11.5" text-anchor="middle">casa o texto com um padrão e devolve</text>
+  <text x="345" y="211" font-size="11.5" text-anchor="middle">um token T_..., com o texto em <tspan class="m">atomo</tspan></text>
+  <line x1="510" y1="187" x2="558" y2="187" stroke="#c62828" stroke-width="1.6" marker-end="url(#e)"/>
+  <rect x="560" y="165" width="260" height="44" rx="8" fill="#fdecea" stroke="#c62828"/>
+  <text x="690" y="183" font-size="11.5" text-anchor="middle" font-weight="700" fill="#8e1b1b">caractere desconhecido</text>
+  <text x="690" y="200" font-size="10.5" text-anchor="middle" fill="#8e1b1b">erro léxico: yyerror e exit(10)</text>
+  <line x1="345" y1="218" x2="345" y2="238" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- N4 decisão: gramática -->
+  <polygon points="345,240 510,290 345,340 180,290" fill="#fff" stroke="#1240e0" stroke-width="1.6"/>
+  <text x="345" y="286" font-size="12.5" text-anchor="middle" font-weight="600">o token encaixa</text>
+  <text x="345" y="303" font-size="12.5" text-anchor="middle" font-weight="600">na gramática?</text>
+  <line x1="510" y1="290" x2="558" y2="290" stroke="#c62828" stroke-width="1.6" marker-end="url(#e)"/>
+  <text x="530" y="283" font-size="10.5" text-anchor="middle" fill="#8e1b1b">não</text>
+  <rect x="560" y="268" width="260" height="44" rx="8" fill="#fdecea" stroke="#c62828"/>
+  <text x="690" y="286" font-size="11.5" text-anchor="middle" font-weight="700" fill="#8e1b1b">Erro de sintaxe</text>
+  <text x="690" y="303" font-size="10.5" text-anchor="middle" fill="#8e1b1b">yyerror e exit(10)</text>
+  <line x1="345" y1="340" x2="345" y2="360" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="353" y="355" font-size="10.5" fill="#4b5168">sim</text>
+
+  <!-- N5 decisão: completou regra -->
+  <polygon points="345,362 510,412 345,462 180,412" fill="#fff" stroke="#1240e0" stroke-width="1.6"/>
+  <text x="345" y="408" font-size="12.5" text-anchor="middle" font-weight="600">completou uma regra</text>
+  <text x="345" y="425" font-size="12.5" text-anchor="middle" font-weight="600">ou chegou num { } ?</text>
+  <polyline points="180,412 60,412 60,187 178,187" fill="none" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="150" y="404" font-size="10.5" text-anchor="middle" fill="#4b5168">não</text>
+  <text x="70" y="292" font-size="11" fill="#4b5168">guarda o token</text>
+  <text x="70" y="307" font-size="11" fill="#4b5168">(shift) e pede</text>
+  <text x="70" y="322" font-size="11" fill="#4b5168">o próximo</text>
+  <line x1="345" y1="462" x2="345" y2="482" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="353" y="477" font-size="10.5" fill="#4b5168">sim</text>
+
+  <!-- N6 ação semântica -->
+  <rect x="180" y="484" width="330" height="96" rx="8" fill="#1240e0"/>
+  <text x="345" y="507" font-size="13" text-anchor="middle" font-weight="700" fill="#fff">executa a ação semântica { }</text>
+  <text x="345" y="529" font-size="11.5" text-anchor="middle" fill="#fff">tabela: <tspan class="m">inseresimbolo</tspan>, <tspan class="m">buscasimbolo</tspan></text>
+  <text x="345" y="547" font-size="11.5" text-anchor="middle" fill="#fff">pilha semântica: <tspan class="m">empilha</tspan>, <tspan class="m">desempilha</tspan></text>
+  <text x="345" y="565" font-size="11.5" text-anchor="middle" fill="#fff">confere tipos, escopo e argumentos</text>
+  <rect x="10" y="496" width="150" height="72" rx="8" fill="#f7f8fd" stroke="#cfd7f0"/>
+  <text class="m" x="85" y="516" font-size="11.5" text-anchor="middle" font-weight="600">utils.c</text>
+  <text x="85" y="535" font-size="11" text-anchor="middle">tabela de símbolos</text>
+  <text x="85" y="552" font-size="11" text-anchor="middle">pilha semântica</text>
+  <line x1="160" y1="532" x2="180" y2="532" stroke="#4b5168" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <line x1="345" y1="580" x2="345" y2="600" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- N7 decisão: erro semântico -->
+  <polygon points="345,602 500,650 345,698 190,650" fill="#fff" stroke="#1240e0" stroke-width="1.6"/>
+  <text x="345" y="646" font-size="12.5" text-anchor="middle" font-weight="600">a ação achou</text>
+  <text x="345" y="663" font-size="12.5" text-anchor="middle" font-weight="600">algum erro?</text>
+  <line x1="190" y1="650" x2="167" y2="650" stroke="#c62828" stroke-width="1.6" marker-end="url(#e)"/>
+  <text x="178" y="641" font-size="10.5" text-anchor="middle" fill="#8e1b1b">sim</text>
+  <rect x="10" y="626" width="155" height="48" rx="8" fill="#fdecea" stroke="#c62828"/>
+  <text x="87" y="645" font-size="11.5" text-anchor="middle" font-weight="700" fill="#8e1b1b">Erro semântico</text>
+  <text x="87" y="662" font-size="10.5" text-anchor="middle" fill="#8e1b1b">ex.: tipo incompatível</text>
+  <line x1="345" y1="698" x2="345" y2="718" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="353" y="713" font-size="10.5" fill="#4b5168">não</text>
+
+  <!-- N8 escreve .mvs -->
+  <rect x="180" y="720" width="330" height="56" rx="8" fill="#eef2ff" stroke="#1240e0" stroke-width="1.5"/>
+  <text x="345" y="742" font-size="12.5" text-anchor="middle" font-weight="700">escreve as instruções no .mvs</text>
+  <text x="345" y="762" font-size="11" text-anchor="middle"><tspan class="m">fprintf(yyout, ...)</tspan>, se a ação gera código</text>
+  <line x1="345" y1="776" x2="345" y2="796" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- N9 decisão: programa -->
+  <polygon points="345,798 500,846 345,894 190,846" fill="#fff" stroke="#1240e0" stroke-width="1.6"/>
+  <text x="345" y="842" font-size="12.5" text-anchor="middle" font-weight="600">a regra completada</text>
+  <text x="345" y="859" font-size="12.5" text-anchor="middle" font-weight="600">foi programa?</text>
+  <polyline points="500,846 550,846 550,412 512,412" fill="none" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="520" y="838" font-size="10.5" text-anchor="middle" fill="#4b5168">não</text>
+  <text x="563" y="630" font-size="11" text-anchor="middle" fill="#4b5168" transform="rotate(-90 563 630)">tenta completar outra regra</text>
+  <line x1="345" y1="894" x2="345" y2="912" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="353" y="908" font-size="10.5" fill="#4b5168">sim</text>
+
+  <!-- N10 fim -->
+  <rect x="180" y="914" width="330" height="36" rx="8" fill="#fff" stroke="#1240e0" stroke-width="1.5"/>
+  <text x="345" y="937" font-size="12.5" text-anchor="middle" font-weight="600">fecha os arquivos: teste2.mvs está pronto</text>
+  <line x1="345" y1="950" x2="345" y2="968" stroke="#1240e0" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- N11 MVS -->
+  <rect x="180" y="970" width="330" height="38" rx="19" fill="#0b1433"/>
+  <text x="345" y="994" font-size="12.5" text-anchor="middle" font-weight="600" fill="#fff"><tspan class="m">./mvs teste2</tspan>: a MVS executa e escreve 7</text>
+
+  <!-- painel exemplo -->
+  <rect x="580" y="468" width="240" height="432" rx="8" fill="#f7f8fd" stroke="#cfd7f0"/>
+  <text x="594" y="491" font-size="12" font-weight="700">Exemplo: uma linha de maior</text>
+  <text class="m" x="594" y="511" font-size="12" font-weight="600" fill="#1240e0">c &lt;- a &gt; b</text>
+
+  <g font-size="10.5">
+    <circle cx="602" cy="540" r="9" fill="#0f766e"/><text x="602" y="544" text-anchor="middle" fill="#fff" font-weight="700">1</text>
+    <text class="m" x="618" y="544" font-weight="600">c → T_IDENTIF</text>
+    <text x="618" y="560" fill="#4b5168">busca c na tabela;</text>
+    <text x="618" y="574" fill="#4b5168">empilha (5,'p')</text>
+
+    <circle cx="602" cy="600" r="9" fill="#0f766e"/><text x="602" y="604" text-anchor="middle" fill="#fff" font-weight="700">2</text>
+    <text class="m" x="618" y="604" font-weight="600">&lt;- → T_ATRIB</text>
+    <text x="618" y="620" fill="#4b5168">só encaixa na gramática</text>
+
+    <circle cx="602" cy="646" r="9" fill="#1240e0"/><text x="602" y="650" text-anchor="middle" fill="#fff" font-weight="700">3</text>
+    <text class="m" x="618" y="650" font-weight="600">a → termo</text>
+    <text x="618" y="666" fill="#4b5168">escreve CRVL -4;</text>
+    <text x="618" y="680" fill="#4b5168">empilha (INT,'t')</text>
+
+    <circle cx="602" cy="706" r="9" fill="#1240e0"/><text x="602" y="710" text-anchor="middle" fill="#fff" font-weight="700">4</text>
+    <text class="m" x="618" y="710" font-weight="600">&gt; → T_MAIOR; b → termo</text>
+    <text x="618" y="726" fill="#4b5168">escreve CRVL -3;</text>
+    <text x="618" y="740" fill="#4b5168">empilha (INT,'t')</text>
+
+    <circle cx="602" cy="766" r="9" fill="#1240e0"/><text x="602" y="770" text-anchor="middle" fill="#fff" font-weight="700">5</text>
+    <text class="m" x="618" y="770" font-weight="600">a &gt; b completa</text>
+    <text x="618" y="786" fill="#4b5168">testatipo; escreve CMMA;</text>
+    <text x="618" y="800" fill="#4b5168">empilha (LOG,'t')</text>
+
+    <circle cx="602" cy="826" r="9" fill="#1240e0"/><text x="602" y="830" text-anchor="middle" fill="#fff" font-weight="700">6</text>
+    <text class="m" x="618" y="830" font-weight="600">atribuição completa</text>
+    <text x="618" y="846" fill="#4b5168">LOG = tipo de c? sim;</text>
+    <text x="618" y="860" fill="#4b5168">escreve ARZL 0</text>
+  </g>
+  <text x="594" y="888" font-size="10" fill="#4b5168">Cada linha do .mvs nasce numa ação.</text>
+</svg>
+
+<div class="legend">
+  <span><i style="background:#e3f4f1;border:1pt solid #0f766e"></i>léxico (Flex)</span>
+  <span><i style="background:#eef2ff;border:1pt solid #1240e0"></i>sintático (Bison)</span>
+  <span><i style="background:#1240e0"></i>ação semântica</span>
+  <span><i style="background:#fdecea;border:1pt solid #c62828"></i>erro: para tudo</span>
+  <span><i style="background:#0b1433"></i>execução na MVS</span>
+</div>
+</body>
+</html>

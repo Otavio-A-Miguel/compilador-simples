@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxograma das funções</title>
+<meta name="claude:search" content="Fluxograma de estudo que mostra, passo a passo, como o compilador da linguagem Simples (Flex e Bison) traduz funções com fn, fimfn, parâmetros, retorne e chamadas para a máquina virtual MVS. Cada passo traz o trecho real do código do léxico, do sintático e da tabela de símbolos, uma explicação curta e as instruções MVS geradas para um exemplo. Visual de folha técnica azul-cobalto, com mapa geral, programa de exemplo e tradução completa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: a clear, exact reference sheet for an exam
+   IDEA an engineering datasheet / flowchart printed for a compiler course
+   PICTURE the flowchart itself: a map of 13 steps beside the example program and its MVS output, then a numbered spine
+   COLOUR white or night navy ground, black ink, cobalt #1240e0 strip and spine, pale cobalt zones, one warm tone for strings
+   TYPE Space Grotesk for headings and step numbers, Inter for text, JetBrains Mono for code
+   LAYOUT laptop: map | program | MVS in three columns, then steps with code left and output right; phone: everything stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e7eaf6);--mut:light-dark(#4b5168,#a1a9c6);--acc:light-dark(#1240e0,#86a0ff);--zone:light-dark(#eef2ff,#111934);--rule:light-dark(#d3daf2,#28325a);--code:light-dark(#f8f9ff,#0d1328);--hi:light-dark(#dde6ff,#1b2961);--str:light-dark(#9a3b00,#ffb37a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+a{color:var(--acc)}
+code,pre,.mono,.src,.mvl,.tab,.chip,.tok,.file{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+p code,li code,td code{font-size:.9em;background:var(--zone);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.top{background:#1240e0;color:#fff;padding-block:clamp(26px,3.4vw,44px)}
+.top h1{font:700 clamp(30px,4.3vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 14px;max-width:24ch;text-wrap:balance}
+.top p{margin:0;max-width:70ch;color:#e3e9ff}
+.top p code{background:rgba(255,255,255,.16);color:#fff}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;color:#e3e9ff}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.tag{display:inline-block;font:600 12px/1 Inter,sans-serif;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.tag.nv{background:var(--acc);color:var(--bg)}
+.tag.al{border:1.5px solid var(--acc);color:var(--acc)}
+.tag.bs{border:1.5px solid var(--rule);color:var(--mut)}
+.top .tag.nv{background:#fff;color:#1240e0}
+.top .tag.al{border-color:#fff;color:#fff}
+h2{font:600 22px/1.15 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+.first{display:grid;gap:30px;grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "prog" "mvs"}
+@media(min-width:760px){.first{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"map prog" "map mvs"}}
+@media(min-width:1160px){.first{grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,.8fr);grid-template-areas:"map prog mvs"}}
+.c-map{grid-area:map}.c-prog{grid-area:prog}.c-mvs{grid-area:mvs}
+.grp{border:1px solid var(--rule);background:var(--zone);border-radius:12px;padding:12px}
+.grp h3{font:600 15px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 10px;color:var(--ink)}
+.grp h3 small{font:400 13px Inter,sans-serif;color:var(--mut)}
+.mn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 10px 6px 6px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);text-decoration:none;min-height:44px}
+.mn:hover,.mn:focus-visible{border-color:var(--acc);outline:none;box-shadow:0 0 0 2px var(--hi)}
+.mn b{flex:none;width:30px;height:30px;border-radius:8px;background:#1240e0;color:#fff;display:grid;place-items:center;font:700 15px "Space Grotesk",sans-serif}
+.mn span{flex:1 1 10em;font-size:15px;font-weight:500;line-height:1.3}
+.mn code{margin-left:auto;font-size:13px;color:var(--acc);white-space:nowrap}
+.mn.q{border-style:dashed}
+.mn.q b{background:transparent;border:2px solid var(--acc);transform:rotate(45deg) scale(.78);border-radius:5px}
+.ar{display:block;width:2px;height:16px;background:var(--acc);margin-left:20px;position:relative}
+.ar::after{content:"";position:absolute;left:-4px;bottom:-3px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--acc)}
+.loop{border-left:2px dashed var(--acc);margin-left:20px;padding:4px 0 0 14px}
+.loop>.lp{display:block;font-size:13px;color:var(--mut);margin:0 0 8px}
+.card{border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--code)}
+.card .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule);font-size:13px;color:var(--mut);background:var(--zone)}
+.card .hd b{color:var(--ink);font:600 13px "JetBrains Mono",monospace}
+.src{padding:8px 0;font:13.5px/1.75 "JetBrains Mono",monospace;overflow-x:auto}
+.src .r{display:grid;grid-template-columns:2.2em minmax(min-content,1fr);column-gap:10px;padding:0 12px}
+.src .w{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}
+.src .g{margin-left:auto;white-space:nowrap}
+.src .g:empty{display:none}
+.src .n,.mv .n{color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.src .t{white-space:pre}
+.tg{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin-left:3px;border-radius:6px;background:var(--acc);color:var(--bg);font:600 12px/1 Inter,sans-serif;text-decoration:none}
+.tg:hover{background:var(--ink)}
+.out{margin:0;padding:12px 14px;border-top:1px solid var(--rule);font-size:14px;color:var(--mut)}
+.out b{color:var(--ink)}
+.mvl{padding:8px 0;font:13.5px/1.65 "JetBrains Mono",monospace}
+.mv{display:grid;grid-template-columns:2.2em 2.4em 3.4em minmax(0,1fr) 30px;gap:6px;align-items:center;padding:0 10px}
+.mv .lb{color:var(--acc);font-weight:600}
+.mv .op{font-weight:600}
+.mv.base{color:var(--mut)}
+.mv.base .op{font-weight:400}
+.mv.on{background:var(--hi);box-shadow:inset 3px 0 var(--acc)}
+.mv.dim{opacity:.55}
+.mv.gap{color:var(--mut);padding-block:0}
+.flow{max-width:1240px;margin:0 auto}
+.flowh{max-width:1240px;margin:0 auto 26px}
+.flowh p{max-width:72ch;margin:0;color:var(--mut)}
+.st,.dec{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:22px;position:relative}
+.st{padding-bottom:46px}
+.st::before,.dec::before{content:"";position:absolute;left:27px;top:0;bottom:0;width:2px;background:var(--acc)}
+.st::after{content:"";position:absolute;left:23px;bottom:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--acc)}
+.st.last::before{display:none}
+.st.last::after{display:none}
+.num{position:relative;z-index:1;width:56px;height:56px;border-radius:14px;background:#1240e0;color:#fff;display:grid;place-items:center;font:700 24px "Space Grotesk",sans-serif;box-shadow:0 0 0 6px var(--bg)}
+.st h3{font:600 clamp(22px,2.4vw,28px)/1.12 "Space Grotesk",Inter,sans-serif;letter-spacing:-.015em;margin:8px 0 8px;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.file{font:600 12px/1 "JetBrains Mono",monospace;padding:5px 8px;border-radius:6px;background:var(--zone);color:var(--ink);white-space:nowrap}
+.txt p{margin:0 0 12px;max-width:72ch}
+.cols{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);margin-top:6px}
+@media(min-width:1000px){.cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.cols>div{display:grid;gap:16px;align-content:start}
+.code{border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--code)}
+.code .ch{display:flex;justify-content:space-between;align-items:center;padding-left:14px;border-bottom:1px solid var(--rule);background:var(--zone);font:600 13px "JetBrains Mono",monospace;color:var(--ink)}
+.cp{min-height:40px;padding:0 14px;border:0;border-left:1px solid var(--rule);background:transparent;color:var(--acc);font:600 13px Inter,sans-serif;cursor:pointer}
+.cp:hover{background:var(--hi)}
+.cp:focus-visible,.tg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+pre{margin:0;padding:10px 0;overflow-x:auto;font:13.5px/1.62 "JetBrains Mono",monospace}
+pre code{display:inline-block;min-width:100%}
+.l{display:block;padding:0 14px;white-space:pre}
+.l.nw{background:var(--hi);box-shadow:inset 3px 0 var(--acc)}
+.cm{color:var(--mut);font-style:italic}
+.kw{color:var(--acc);font-weight:600}
+.s1{color:var(--str)}
+.tk{font-weight:600}
+.box{border:1px solid var(--rule);border-radius:12px;background:var(--bg);overflow:hidden}
+.box .bh{padding:10px 14px;background:var(--zone);border-bottom:1px solid var(--rule);font:600 14px Inter,sans-serif}
+.box .bb{padding:12px 14px;font-size:14.5px}
+.box .bb p{margin:0 0 8px}
+.box .bb p:last-child{margin:0}
+.none{color:var(--mut);font-size:14px;padding:12px 14px;margin:0}
+.toks{display:flex;flex-wrap:wrap;gap:8px}
+.tok{display:grid;border:1px solid var(--rule);border-radius:8px;overflow:hidden;text-align:center}
+.tok i{font:normal 14px "JetBrains Mono",monospace;padding:4px 8px;background:var(--code)}
+.tok em{font:normal 600 12px "JetBrains Mono",monospace;padding:4px 8px;background:var(--zone);color:var(--acc)}
+.scroll{overflow-x:auto}
+.tab{border-collapse:collapse;width:100%;font:13px/1.4 "JetBrains Mono",monospace}
+.tab th{font:600 12px Inter,sans-serif;color:var(--mut);text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.tab td{padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.tab .r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tr.loc td{background:var(--zone)}
+.tab tr.gone td{color:var(--mut);text-decoration:line-through}
+.tab tr.new td{background:var(--hi)}
+.ra{display:grid;gap:3px;padding:12px 14px}
+.ra .row{display:grid;grid-template-columns:3.4em minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;padding:7px 10px;border-radius:6px;background:var(--code);border-left:4px solid var(--mut);font-size:14px}
+.ra .row.fn{border-left-color:var(--acc)}
+.ra .row.ret{background:var(--hi)}
+.ra .row b{font:600 14px "JetBrains Mono",monospace;color:var(--acc);white-space:nowrap}
+.ra .row small{font-size:13px;color:var(--mut)}
+.ra .cap{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.ra .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+.ra .legend span{display:inline-flex;align-items:center;gap:6px}
+.ra .legend span::before{content:"";width:4px;height:14px;background:var(--mut)}
+.ra .legend span.f::before{background:var(--acc)}
+.ps{display:grid;gap:8px;padding:12px 14px}
+.ps .row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.ps .row>span{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font:13px "JetBrains Mono",monospace;padding:3px 7px;border-radius:6px;border:1px solid var(--rule);background:var(--code);white-space:nowrap}
+.chip.top{border-color:var(--acc);color:var(--acc);font-weight:600}
+.chip.old{color:var(--mut)}
+.dec{padding:0 0 30px}
+.dm{position:relative;z-index:1;width:34px;height:34px;margin:6px 11px;transform:rotate(45deg);border:2px solid var(--acc);background:var(--bg);border-radius:4px}
+.dec .dt{padding:8px 14px;border:1.5px dashed var(--acc);border-radius:10px;max-width:72ch;font-size:15px;align-self:start}
+.dec .dt b{font-family:"Space Grotesk",Inter,sans-serif}
+.warn{border-left:3px solid var(--str);padding:8px 12px;background:var(--code);border-radius:0 8px 8px 0;font-size:14.5px;max-width:72ch}
+.foot{border-top:1px solid var(--rule);color:var(--mut);font-size:14px}
+.foot p{max-width:80ch;margin:0 0 6px}
+pre,code,.src,.mvl,.tab,.chip,.tok,.file{font-variant-ligatures:none!important;font-feature-settings:"liga" 0,"calt" 0!important}
+@media(max-width:600px){.src{font-size:12.5px}.st,.dec{grid-template-columns:40px minmax(0,1fr);column-gap:14px}.st::before,.dec::before{left:19px}.st::after{left:15px}.num{width:40px;height:40px;border-radius:10px;font-size:18px}.dm{width:26px;height:26px;margin:6px 7px}.st h3{margin-top:4px}.tab{font-size:12.5px}.ra .row{grid-template-columns:3em minmax(0,1fr);}.ra .row small{grid-column:2}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>Como o compilador Simples traduz uma função, passo a passo</h1>
+    <p>Do token <code>fn</code> até o valor voltar da chamada: 13 passos, cada um com o trecho real de <code>lexico.l</code>, <code>sintatico.y</code>, <code>utils.c</code> ou <code>mvs.c</code>, o que ele faz, e as instruções da MVS que ele gera para o exemplo 2 do enunciado.</p>
+    <div class="key"><span><i class="tag nv">novo</i> criado no trabalho</span><span><i class="tag al">alterado</i> já existia e mudou</span><span>Linha destacada no código: o que foi acrescentado</span></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap first">
+    <nav class="c-map" aria-label="Fluxograma geral">
+      <h2>Fluxograma geral</h2>
+      <p class="sub">Clique num passo para ver o código.</p>
+      <div class="grp">
+        <h3>Léxico <small>lexico.l</small></h3>
+        <a class="mn" href="#p1"><b>1</b><span>Tokens novos</span><code>fn fimfn retorne nome(</code></a>
+      </div>
+      <i class="ar"></i>
+      <div class="grp">
+        <h3>Declaração das funções <small>sintatico.y + utils.c</small></h3>
+        <a class="mn" href="#p2"><b>2</b><span>rotinas: pula as funções</span><code>DSVS L0</code></a>
+        <i class="ar"></i>
+        <div class="loop">
+          <span class="lp">para cada fn … fimfn</span>
+          <a class="mn" href="#p3"><b>3</b><span>Cabeçalho fn tipo nome(</span><code>Lx ENSP</code></a>
+          <i class="ar"></i>
+          <a class="mn" href="#p4"><b>4</b><span>Parâmetros (repete)</span><code>npar, par[]</code></a>
+          <i class="ar"></i>
+          <a class="mn" href="#p5"><b>5</b><span>")" e ajustaparametros</span><code>end negativos</code></a>
+          <i class="ar"></i>
+          <a class="mn" href="#p6"><b>6</b><span>Variáveis locais</span><code>AMEM n</code></a>
+          <i class="ar"></i>
+          <a class="mn" href="#p7"><b>7</b><span>Comandos do corpo</span><code>CRVL / ARZL</code></a>
+          <i class="ar"></i>
+          <a class="mn" href="#p8"><b>8</b><span>retorne (quantos quiser)</span><code>ARZL DMEM RTSP</code></a>
+          <i class="ar"></i>
+          <a class="mn" href="#p9"><b>9</b><span>fimfn: removelocais</span><code>sem código</code></a>
+          <i class="ar"></i>
+          <a class="mn q" href="#outra-fn"><b></b><span>Outra fn? Sim: volta ao 3</span></a>
+        </div>
+        <i class="ar"></i>
+        <a class="mn" href="#p2"><b>2</b><span>rotinas: começa o principal</span><code>L0 NADA</code></a>
+      </div>
+      <i class="ar"></i>
+      <div class="grp">
+        <h3>Chamada no principal <small>sintatico.y</small></h3>
+        <a class="mn" href="#p10"><b>10</b><span>nome( abre a chamada</span><code>AMEM 1</code></a>
+        <i class="ar"></i>
+        <a class="mn" href="#p11"><b>11</b><span>Argumentos (repete)</span><code>CRVG / CRVL …</code></a>
+        <i class="ar"></i>
+        <a class="mn" href="#p12"><b>12</b><span>")" fecha a chamada</span><code>SVCP DSVS Lx</code></a>
+      </div>
+      <i class="ar"></i>
+      <div class="grp">
+        <h3>Execução <small>mvs.c</small></h3>
+        <a class="mn" href="#p13"><b>13</b><span>MVS entra e volta</span><code>ENSP … RTSP n</code></a>
+      </div>
+    </nav>
+
+    <div class="c-prog">
+      <h2>Programa de exemplo</h2>
+      <p class="sub">Exemplo 2 do enunciado. O número ao lado da linha é o passo que ela aciona.</p>
+      <div class="card">
+        <div class="hd"><b>teste2.simples</b><span>16 linhas</span></div>
+        <div class="src">
+          <div class="r"><span class="n">1</span><span class="w"><span class="t">programa teste2</span><span class="g"></span></span></div>
+          <div class="r"><span class="n">2</span><span class="w"><span class="t">inteiro x y</span><span class="g"></span></span></div>
+          <div class="r"><span class="n">3</span><span class="w"><span class="t">fn inteiro maior(inteiro a inteiro b)</span><span class="g"><a class="tg" href="#p1">1</a><a class="tg" href="#p2">2</a><a class="tg" href="#p3">3</a><a class="tg" href="#p4">4</a><a class="tg" href="#p5">5</a></span></span></div>
+          <div class="r"><span class="n">4</span><span class="w"><span class="t">logico c</span><span class="g"><a class="tg" href="#p6">6</a></span></span></div>
+          <div class="r"><span class="n">5</span><span class="w"><span class="t">inicio</span><span class="g"></span></span></div>
+          <div class="r"><span class="n">6</span><span class="w"><span class="t">   c &lt;- a &gt; b</span><span class="g"><a class="tg" href="#p7">7</a></span></span></div>
+          <div class="r"><span class="n">7</span><span class="w"><span class="t">   se c</span><span class="g"><a class="tg" href="#p7">7</a></span></span></div>
+          <div class="r"><span class="n">8</span><span class="w"><span class="t">      entao retorne a</span><span class="g"><a class="tg" href="#p8">8</a></span></span></div>
+          <div class="r"><span class="n">9</span><span class="w"><span class="t">      senao retorne b</span><span class="g"><a class="tg" href="#p8">8</a></span></span></div>
+          <div class="r"><span class="n">10</span><span class="w"><span class="t">   fimse</span><span class="g"></span></span></div>
+          <div class="r"><span class="n">11</span><span class="w"><span class="t">fimfn</span><span class="g"><a class="tg" href="#p9">9</a></span></span></div>
+          <div class="r"><span class="n">12</span><span class="w"><span class="t">inicio</span><span class="g"><a class="tg" href="#p2">2</a></span></span></div>
+          <div class="r"><span class="n">13</span><span class="w"><span class="t">   leia x</span><span class="g"></span></span></div>
+          <div class="r"><span class="n">14</span><span class="w"><span class="t">   leia y</span><span class="g"></span></span></div>
+          <div class="r"><span class="n">15</span><span class="w"><span class="t">   escreva maior(x y)</span><span class="g"><a class="tg" href="#p10">10</a><a class="tg" href="#p11">11</a><a class="tg" href="#p12">12</a><a class="tg" href="#p13">13</a></span></span></div>
+          <div class="r"><span class="n">16</span><span class="w"><span class="t">fimprograma</span><span class="g"></span></span></div>
+        </div>
+        <p class="out">Compilado com o <code>simples</code> entregue e executado na MVS com as entradas <b>3</b> e <b>7</b>: a saída é <b>7</b>.</p>
+      </div>
+    </div>
+
+    <div class="c-mvs">
+      <h2>Tradução gerada</h2>
+      <p class="sub">Saída real do compilador, igual à do enunciado. Linhas em cinza vêm do código-base.</p>
+      <div class="card">
+        <div class="hd"><b>teste2.mvs</b><span>35 instruções</span></div>
+        <div class="mvl" id="full"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="flowh">
+    <h2>O fluxo em detalhe</h2>
+    <p>A ordem é a ordem em que o Bison executa as ações semânticas enquanto lê o programa. Só o sintático preenche a tabela de símbolos, sempre por <code>inseresimbolo</code>; o léxico só entrega tokens.</p>
+  </div>
+  <div class="flow">
+
+    <!-- 1 -->
+    <section class="st" id="p1">
+      <div class="num">1</div>
+      <div>
+        <h3>O léxico reconhece fn, fimfn, retorne e o nome da função</h3>
+        <div class="meta"><span class="file">lexico.l</span><span class="file">sintatico.y</span><i class="tag nv">novo</i></div>
+        <div class="txt">
+          <p>As três palavras reservadas viram tokens próprios. Elas ficam antes de <code>{identificador}</code>, e quando dois padrões casam o mesmo texto o Flex escolhe o que aparece primeiro.</p>
+          <p>O padrão <code>{identificador}"("</code> reconhece o nome colado no parêntese. Como o Flex sempre pega o casamento mais longo, <code>maior(</code> vira um único <code>T_IDFUNC</code> em vez de <code>T_IDENTIF</code> + <code>T_ABRE</code>. A linha <code>atomo[yyleng - 1] = 0</code> apaga o <code>(</code>, e o atomo fica só com o nome. Por isso as regras do sintático usam <code>T_IDFUNC … T_FECHA</code>, sem <code>T_ABRE</code>.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">lexico.l<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-3,5-12">fn                { return T_FN; }
+fimfn             { return T_FIMFN; }
+retorne           { return T_RETORNE; }
+...
+{identificador}"(" {
+                     /* nome de funcao: identificador colado no '('
+                        (na declaracao e na chamada). O '(' faz parte
+                        do token e e retirado do atomo. */
+                     strcpy(atomo, yytext);
+                     atomo[yyleng - 1] = 0;
+                     return T_IDFUNC;
+                  }
+{identificador}   {
+                     strcpy(atomo, yytext);
+                     return T_IDENTIF;
+                  }</code></pre></div>
+            <div class="code"><div class="ch">sintatico.y<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-4">%token T_FN       "fn"
+%token T_FIMFN    "fimfn"
+%token T_RETORNE  "retorne"
+%token T_IDFUNC   "nome de funcao"</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Tokens da linha 3 do exemplo</div><div class="bb">
+              <div class="toks">
+                <span class="tok"><i>fn</i><em>T_FN</em></span>
+                <span class="tok"><i>inteiro</i><em>T_INTEIRO</em></span>
+                <span class="tok"><i>maior(</i><em>T_IDFUNC</em></span>
+                <span class="tok"><i>inteiro</i><em>T_INTEIRO</em></span>
+                <span class="tok"><i>a</i><em>T_IDENTIF</em></span>
+                <span class="tok"><i>inteiro</i><em>T_INTEIRO</em></span>
+                <span class="tok"><i>b</i><em>T_IDENTIF</em></span>
+                <span class="tok"><i>)</i><em>T_FECHA</em></span>
+              </div>
+              <p style="margin-top:10px">Com <code>maior(</code> o atomo fica <code>"maior"</code>. Escrito com espaço, <code>maior (x y)</code>, o nome chega como <code>T_IDENTIF</code> e o termo acusa "Chamada de funcao sem o '(' colado no nome".</p>
+            </div></div>
+            <div class="box"><div class="bh">Gera na MVS</div><p class="none">Nada. O léxico só entrega tokens ao sintático. (Ele também ganhou comentários <code>//</code> e <code>/* */</code> e passou <code>e</code>, <code>ou</code>, <code>nao</code> para minúsculas, mas isso não faz parte das funções.)</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="st" id="p2">
+      <div class="num">2</div>
+      <div>
+        <h3>rotinas: DSVS L0 pula o código das funções</h3>
+        <div class="meta"><span class="file">sintatico.y</span><i class="tag nv">novo</i><i class="tag al">programa alterado</i></div>
+        <div class="txt">
+          <p>As funções ficam entre as variáveis globais e o <code>inicio</code> do principal. Como o código delas sai antes do principal, a regra <code>rotinas</code> emite <code>DSVS L0</code> antes da primeira função e <code>L0 NADA</code> depois da última. Assim a execução pula as funções e só entra nelas por uma chamada. Sem funções vale a alternativa vazia e nada é gerado.</p>
+          <p><code>contavar</code> é uma variável só, reaproveitada: conta as variáveis do escopo atual. Depois das globais ela vale 2, e esse 2 é guardado na pilha semântica por <code>empilha(contavar, 'c')</code>. Cada função zera <code>contavar</code> para contar as próprias locais, então no <code>fimprograma</code> ela vale 1 (a local <code>c</code> de maior), não 2. Por isso a ação final não usa <code>contavar</code>: <code>int conta = desempilha('c')</code> recupera o 2 guardado, e o <code>DMEM 2</code> libera as globais certas. O <code>if (conta &gt; 0)</code> só evita um <code>DMEM 0</code> num programa sem globais, igual ao <code>if</code> do <code>AMEM</code>.</p>
+          <p><code>L0</code> pode ser escrito fixo porque <code>rotulo</code> começa em 0 e todo rótulo novo é criado com <code>++rotulo</code>, que soma 1 antes de usar. O primeiro rótulo criado é L1, o segundo L2, e o 0 nunca é usado por outra regra.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y<button class="cp" type="button">Copiar</button></div><pre><code data-new="11,21-31">programa
+    : cabecalho
+         { fprintf(yyout, "\tINPP\n"); }
+      variaveis
+         {
+            DEBUG(mostratabela();)
+            empilha(contavar, 'c');
+            if (contavar > 0)
+               fprintf(yyout, "\tAMEM\t%d\n", contavar);
+         }
+      rotinas
+      T_INICIO lista_comandos T_FIM
+         {
+            int conta = desempilha('c');
+            if (conta > 0)
+               fprintf(yyout, "\tDMEM\t%d\n", conta);
+            fprintf(yyout, "\tFIMP\n");
+         }
+    ;
+
+rotinas
+    : /* vazio */
+    |   { fprintf(yyout, "\tDSVS\tL0\n"); }
+      lista_rotinas
+        { fprintf(yyout, "L0\tNADA\n"); }
+    ;
+
+lista_rotinas
+    : lista_rotinas funcao
+    | funcao
+    ;</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Gera na MVS</div><div class="mvl gen" data-l="1-3,23" data-p="2"></div></div>
+            <div class="box"><div class="bh">contavar e a pilha 'c' no exemplo 2</div><div class="scroll"><table class="tab">
+              <thead><tr><th>momento</th><th class="r">contavar</th><th>pilha semântica</th><th>MVS</th></tr></thead>
+              <tbody>
+                <tr><td>depois de inteiro x y</td><td class="r">2</td><td>empilha (2,'c')</td><td>AMEM 2</td></tr>
+                <tr><td>fn inteiro maior(</td><td class="r">0</td><td>(2,'c') fica na base</td><td>L1 ENSP</td></tr>
+                <tr><td>depois de logico c</td><td class="r">1</td><td>(2,'c') na base</td><td>AMEM 1</td></tr>
+                <tr><td>retorne a / retorne b</td><td class="r">1</td><td>(2,'c') na base</td><td>DMEM 1</td></tr>
+                <tr class="new"><td>fimprograma</td><td class="r">1</td><td>desempilha: conta = 2</td><td>DMEM 2</td></tr>
+              </tbody></table></div></div>
+            <div class="box"><div class="bh">Quando cada ação roda</div><div class="bb"><p>O <code>DSVS L0</code> sai quando o Bison vê <code>fn</code> logo depois das globais: o lookahead <code>T_FN</code> escolhe a segunda alternativa. O <code>L0 NADA</code> sai quando ele vê o <code>inicio</code> do principal, depois do último <code>fimfn</code>.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="st" id="p3">
+      <div class="num">3</div>
+      <div>
+        <h3>Cabeçalho: a função entra na tabela e gera Lx ENSP</h3>
+        <div class="meta"><span class="file">sintatico.y</span><span class="file">utils.c</span><i class="tag nv">novo</i><i class="tag al">tiptab alterado</i></div>
+        <div class="txt">
+          <p>Depois de ler <code>fn</code>, o tipo e o nome, a primeira ação de <code>funcao</code> monta a entrada da função: categoria <code>FUN</code>, escopo <code>'G'</code> (ela continua visível depois do fimfn), tipo do valor retornado, um rótulo novo e <code>npar = 0</code>. O endereço ainda não é preenchido; ele é calculado no passo 5.</p>
+          <p>Em seguida <code>posfunc</code> guarda a posição da função na tabela, <code>escopo</code> vira <code>'L'</code> para tudo o que vier até o fimfn e <code>contavar</code> volta a 0 para contar as locais. Por fim a ação emite <code>L1 ENSP</code>, a entrada do subprograma.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-16">funcao
+    : T_FN tipo T_IDFUNC
+        {
+            strcpy(elemtab.nome, atomo);
+            elemtab.tipo = tipo;
+            elemtab.esc = 'G';
+            elemtab.cat = FUN;
+            elemtab.rot = ++rotulo;
+            elemtab.npar = 0;
+            inseresimbolo(elemtab);
+            posfunc = topotab;
+            escopo = 'L';
+            contavar = 0;
+            fprintf(yyout, "L%d\tENSP\n", rotulo);
+        }
+      lista_parametros T_FECHA
+      ...</code></pre></div>
+            <div class="code"><div class="ch">sintatico.y (globais)<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-3">char escopo = 'G';   // escopo atual: 'G' global, 'L' dentro de funcao
+int posfunc = -1;    // posicao na tabela da funcao sendo compilada
+                     // (-1 = fora de funcao, no programa principal)</code></pre></div>
+          </div>
+          <div>
+            <div class="code"><div class="ch">utils.c<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-6,8,14-18">enum
+{
+    VAR = 1,    // variavel (global ou local)
+    PAR = 2,    // parametro de funcao
+    FUN = 3     // funcao
+};
+...
+#define MAXPAR 20
+typedef struct
+{
+    char nome[30];
+    int tipo;          // INT ou LOG (na funcao: tipo do valor retornado)
+    int end;           // endereco (na funcao: posicao do valor de retorno)
+    char esc;          // escopo: 'G' = global, 'L' = local
+    int cat;           // categoria: VAR, PAR ou FUN
+    int rot;           // rotulo de entrada da funcao (L1, L2, ...)
+    int npar;          // numero de parametros da funcao
+    int par[MAXPAR];   // tipos dos parametros da funcao, em ordem
+} tiptab;</code></pre></div>
+            <div class="box"><div class="bh">Gera na MVS</div><div class="mvl gen" data-l="4" data-p="3"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="st" id="p4">
+      <div class="num">4</div>
+      <div>
+        <h3>Parâmetros: entram como PAR e montam a assinatura</h3>
+        <div class="meta"><span class="file">sintatico.y</span><i class="tag nv">novo</i></div>
+        <div class="txt">
+          <p>Cada <code>tipo identificador</code> entre os parênteses vira uma entrada <code>PAR</code> com escopo <code>'L'</code>. Na mesma ação, a assinatura da função é montada: o tipo do parâmetro vai para <code>par[npar]</code> e <code>npar</code> cresce. É essa assinatura que a chamada vai conferir nos passos 11 e 12.</p>
+          <p>O endereço do parâmetro fica para depois, porque ele depende do total de parâmetros, que só se conhece no <code>)</code>.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-21">lista_parametros
+    : /* vazio */
+    | lista_parametros parametro
+    ;
+
+parametro
+    : tipo T_IDENTIF
+        {
+            // o endereco (negativo) do parametro so e calculado
+            // no ')' por ajustaparametros, quando se sabe o npar
+            strcpy(elemtab.nome, atomo);
+            elemtab.tipo = tipo;
+            elemtab.esc = 'L';
+            elemtab.cat = PAR;
+            inseresimbolo(elemtab);
+            if (tabsimb[posfunc].npar == MAXPAR)
+                yyerror("Funcao com parametros demais");
+            tabsimb[posfunc].par[tabsimb[posfunc].npar] = tipo;
+            tabsimb[posfunc].npar++;
+        }
+    ;</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Tabela depois dos parâmetros</div><div class="scroll"><table class="tab">
+              <thead><tr><th>#</th><th>nome</th><th>tipo</th><th class="r">end</th><th>esc</th><th>cat</th><th>rot</th><th class="r">npar</th><th>par[]</th></tr></thead>
+              <tbody>
+                <tr><td>0</td><td>x</td><td>int</td><td class="r">0</td><td>G</td><td>var</td><td></td><td></td><td></td></tr>
+                <tr><td>1</td><td>y</td><td>int</td><td class="r">1</td><td>G</td><td>var</td><td></td><td></td><td></td></tr>
+                <tr class="new"><td>2</td><td>maior</td><td>int</td><td class="r">?</td><td>G</td><td>fun</td><td>L1</td><td class="r">2</td><td>int int</td></tr>
+                <tr class="loc"><td>3</td><td>a</td><td>int</td><td class="r">?</td><td>L</td><td>par</td><td></td><td></td><td></td></tr>
+                <tr class="loc"><td>4</td><td>b</td><td>int</td><td class="r">?</td><td>L</td><td>par</td><td></td><td></td><td></td></tr>
+              </tbody></table></div></div>
+            <div class="box"><div class="bh">Gera na MVS</div><p class="none">Nada. Os valores dos parâmetros são empilhados pelo chamador (passo 11).</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="dec"><div class="dm"></div><div class="dt"><b>Outro parâmetro?</b> Sim: o passo 4 se repete (<code>lista_parametros parametro</code> é recursiva à esquerda). Não, chegou o <code>)</code>: segue para o passo 5.</div></div>
+
+    <!-- 5 -->
+    <section class="st" id="p5">
+      <div class="num">5</div>
+      <div>
+        <h3>No ")": ajustaparametros calcula os endereços negativos</h3>
+        <div class="meta"><span class="file">sintatico.y</span><span class="file">utils.c</span><i class="tag nv">novo</i></div>
+        <div class="txt">
+          <p>Agora <code>npar</code> é conhecido, e <code>ajustaparametros</code> preenche o <code>end</code> dos parâmetros e da própria função com deslocamentos negativos em relação ao registrador <code>d</code> da MVS. O parâmetro <code>i</code> fica em <code>-(n+3)+i</code>, e a função recebe <code>-(n+3)</code>: é ali que o <code>retorne</code> vai guardar o valor.</p>
+          <p>O 3 da fórmula são as duas posições de controle (endereço de volta e <code>d</code> anterior) mais a posição do valor de retorno. Com <code>n = 2</code>: maior = <b>-5</b>, a = <b>-4</b>, b = <b>-3</b>.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y (ação ②)<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-4">      lista_parametros T_FECHA
+        {
+            ajustaparametros(posfunc);
+        }</code></pre></div>
+            <div class="code"><div class="ch">utils.c<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-7">void ajustaparametros(int pos)
+{
+    int n = tabsimb[pos].npar;
+    for (int i = 1; i &lt;= n; i++)
+        tabsimb[pos + i].end = -(n + 3) + i;
+    tabsimb[pos].end = -(n + 3);
+}</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Registro de ativação de maior(x y)</div>
+              <div class="ra">
+                <div class="cap"><span>end. relativo a d</span><span>topo da pilha em cima</span></div>
+                <div class="row fn"><b>d+0</b><span>c (local)</span><small>AMEM 1 da função</small></div>
+                <div class="row fn"><b>d-1</b><span>d anterior</span><small>ENSP</small></div>
+                <div class="row"><b>d-2</b><span>endereço de volta</span><small>SVCP</small></div>
+                <div class="row"><b>d-3</b><span>b (parâmetro 2)</span><small>argumento y: CRVG 1</small></div>
+                <div class="row"><b>d-4</b><span>a (parâmetro 1)</span><small>argumento x: CRVG 0</small></div>
+                <div class="row ret"><b>d-5</b><span>valor de retorno</span><small>AMEM 1 do chamador</small></div>
+                <div class="legend"><span>empilhado pelo chamador</span><span class="f">empilhado pela função</span></div>
+              </div>
+            </div>
+            <div class="box"><div class="bh">Gera na MVS</div><p class="none">Nada. Só a tabela muda; os números aparecem depois nos CRVL e ARZL.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="st" id="p6">
+      <div class="num">6</div>
+      <div>
+        <h3>Variáveis locais: mesma regra das globais, outro escopo, e AMEM</h3>
+        <div class="meta"><span class="file">sintatico.y</span><span class="file">utils.c</span><i class="tag nv">ação ③ nova</i><i class="tag al">lista_variaveis e inseresimbolo alterados</i></div>
+        <div class="txt">
+          <p>As locais usam a mesma regra <code>variaveis</code> das globais. A diferença é que <code>escopo</code> agora vale <code>'L'</code> e <code>contavar</code> recomeçou em 0, então <code>c</code> recebe <code>end = 0</code>, ou seja <code>d+0</code>. A terceira ação de <code>funcao</code> reserva espaço para elas com <code>AMEM</code>.</p>
+          <p><code>inseresimbolo</code> agora procura duplicado só no mesmo escopo: o laço desce do topo e para no primeiro nome de escopo diferente. Uma local pode repetir o nome de uma global, mas não o de outra local ou de um parâmetro.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y (ação ③)<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-7">      variaveis
+        {
+            DEBUG(mostratabela();)
+            if (contavar > 0)
+                fprintf(yyout, "\tAMEM\t%d\n", contavar);
+        }
+      T_INICIO lista_comandos T_FIMFN</code></pre></div>
+            <div class="code"><div class="ch">sintatico.y (lista_variaveis)<button class="cp" type="button">Copiar</button></div><pre><code data-new="6-7">    | T_IDENTIF
+      {
+        strcpy(elemtab.nome, atomo);
+        elemtab.tipo = tipo;
+        elemtab.end = contavar;
+        elemtab.esc = escopo;
+        elemtab.cat = VAR;
+        inseresimbolo(elemtab);
+        contavar++;
+      }</code></pre></div>
+            <div class="code"><div class="ch">utils.c<button class="cp" type="button">Copiar</button></div><pre><code data-new="4-9">void inseresimbolo(tiptab elem)
+{
+    int i;
+    if (topotab == TAMTAB - 1)
+        yyerror("Tabela de simbolos cheia");
+    // procura duplicado somente no mesmo escopo (do topo para baixo)
+    for (i = topotab; i >= 0 &amp;&amp; tabsimb[i].esc == elem.esc; i--)
+        if (strcmp(elem.nome, tabsimb[i].nome) == 0)
+            yyerror("Identificador duplicado");
+    tabsimb[++topotab] = elem;
+}</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Tabela antes do inicio da função</div><div class="scroll"><table class="tab">
+              <thead><tr><th>#</th><th>nome</th><th>tipo</th><th class="r">end</th><th>esc</th><th>cat</th><th>rot</th><th class="r">npar</th><th>par[]</th></tr></thead>
+              <tbody>
+                <tr><td>0</td><td>x</td><td>int</td><td class="r">0</td><td>G</td><td>var</td><td></td><td></td><td></td></tr>
+                <tr><td>1</td><td>y</td><td>int</td><td class="r">1</td><td>G</td><td>var</td><td></td><td></td><td></td></tr>
+                <tr><td>2</td><td>maior</td><td>int</td><td class="r">-5</td><td>G</td><td>fun</td><td>L1</td><td class="r">2</td><td>int int</td></tr>
+                <tr class="loc"><td>3</td><td>a</td><td>int</td><td class="r">-4</td><td>L</td><td>par</td><td></td><td></td><td></td></tr>
+                <tr class="loc"><td>4</td><td>b</td><td>int</td><td class="r">-3</td><td>L</td><td>par</td><td></td><td></td><td></td></tr>
+                <tr class="new"><td>5</td><td>c</td><td>log</td><td class="r">0</td><td>L</td><td>var</td><td></td><td></td><td></td></tr>
+              </tbody></table></div>
+              <p class="none" style="border-top:1px solid var(--rule)">Impressa pelo próprio <code>mostratabela</code> com o DEBUG ligado.</p></div>
+            <div class="box"><div class="bh">Gera na MVS</div><div class="mvl gen" data-l="4-5" data-p="6"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="st" id="p7">
+      <div class="num">7</div>
+      <div>
+        <h3>Corpo: os comandos escolhem G ou L pelo escopo do nome</h3>
+        <div class="meta"><span class="file">sintatico.y</span><i class="tag al">termo, leitura e atribuicao alterados</i></div>
+        <div class="txt">
+          <p>Os comandos dentro da função são os mesmos do código-base. O que mudou é que <code>termo</code>, <code>leitura</code> e <code>atribuicao</code> olham o <code>esc</code> do símbolo: global usa <code>CRVG</code>/<code>ARZG</code> com endereço absoluto; local ou parâmetro usa <code>CRVL</code>/<code>ARZL</code> com o deslocamento relativo a <code>d</code>.</p>
+          <p>Como <code>buscasimbolo</code> procura do topo para baixo, um local esconde um global de mesmo nome. As três regras também recusam usar uma função como variável (<code>cat == FUN</code>).</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y (termo)<button class="cp" type="button">Copiar</button></div><pre><code data-new="5-10">termo
+    : T_IDENTIF
+      {
+        int pos = buscasimbolo(atomo);
+        if (tabsimb[pos].cat == FUN)
+            yyerror("Chamada de funcao sem o '(' colado no nome");
+        if (tabsimb[pos].esc == 'G')
+            fprintf(yyout, "\tCRVG\t%d\n", tabsimb[pos].end);
+        else
+            fprintf(yyout, "\tCRVL\t%d\n", tabsimb[pos].end);
+        empilha(tabsimb[pos].tipo, 't');
+      }</code></pre></div>
+            <div class="code"><div class="ch">sintatico.y (fim da atribuicao)<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-4">            if (tabsimb[pos].esc == 'G')
+                fprintf(yyout, "\tARZG\t%d\n", tabsimb[pos].end);
+            else
+                fprintf(yyout, "\tARZL\t%d\n", tabsimb[pos].end);</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Gera na MVS: c &lt;- a &gt; b e se c</div><div class="mvl gen" data-l="6-11" data-p="7"></div></div>
+            <div class="box"><div class="bh">Leitura</div><div class="bb"><p><code>CRVL -4</code> carrega <code>a</code>, <code>CRVL -3</code> carrega <code>b</code>, <code>ARZL 0</code> guarda em <code>c</code>. O <code>DSVF</code> do <code>se</code> vem do código-base, sem mudança.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="st" id="p8">
+      <div class="num">8</div>
+      <div>
+        <h3>retorne: guarda o valor, libera as locais e volta</h3>
+        <div class="meta"><span class="file">sintatico.y</span><i class="tag nv">novo</i></div>
+        <div class="txt">
+          <p>Quando a ação roda, a expressão já foi traduzida e o valor está no topo da pilha da MVS. A ação confere que o <code>retorne</code> está dentro de uma função (<code>posfunc != -1</code>) e que o tipo da expressão é o tipo da função. Depois gera três instruções: <code>ARZL</code> guarda o valor no <code>end</code> da função (-5), <code>DMEM</code> libera as locais e <code>RTSP n</code> volta ao chamador.</p>
+          <p>Como <code>retorne</code> é só mais um <code>comando</code>, ele pode aparecer em qualquer ponto e cada um gera a própria saída. No exemplo há dois, um no <code>entao</code> e outro no <code>senao</code>. Aqui <code>contavar</code> é o número de locais da função, porque elas são declaradas antes do <code>inicio</code>.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y<button class="cp" type="button">Copiar</button></div><pre><code data-new="7,10-23">comando
+    : leitura
+    | escrita
+    | repeticao
+    | selecao
+    | atribuicao
+    | retorno
+    ;
+
+retorno
+    : T_RETORNE expressao
+        {
+            int t = desempilha('t');
+            if (posfunc == -1)
+                yyerror("O comando retorne so pode ser usado dentro de uma funcao");
+            if (t != tabsimb[posfunc].tipo)
+                yyerror("Tipo do retorne incompativel com o tipo da funcao");
+            fprintf(yyout, "\tARZL\t%d\n", tabsimb[posfunc].end);
+            if (contavar > 0)   // contavar = numero de variaveis locais
+                fprintf(yyout, "\tDMEM\t%d\n", contavar);
+            fprintf(yyout, "\tRTSP\t%d\n", tabsimb[posfunc].npar);
+        }
+    ;</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Gera na MVS: os dois retorne</div><div class="mvl gen" data-l="12-15,18-21" data-p="8"></div></div>
+            <div class="box"><div class="bh">Por que DMEM e RTSP</div><div class="bb"><p>O <code>RTSP</code> espera o <code>d</code> anterior no topo da pilha. Por isso o <code>DMEM 1</code> tira <code>c</code> antes: o topo volta a ser a posição <code>d-1</code>.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="dec"><div class="dm"></div><div class="dt"><b>Mais comandos?</b> O corpo da função é uma lista de comandos (<code>lista_comandos : vazio | comando lista_comandos</code>). Enquanto o próximo token não for <code>fimfn</code>, o Bison lê mais um comando: um comando comum é traduzido como no passo 7, e um <code>retorne</code> como no passo 8. Por isso a função pode ter vários <code>retorne</code>, cada um com seu <code>ARZL DMEM RTSP</code>; no exemplo há dois, dentro do <code>se</code>. Quando chega o <code>fimfn</code>, segue para o passo 9.</div></div>
+
+    <!-- 9 -->
+    <section class="st" id="p9">
+      <div class="num">9</div>
+      <div>
+        <h3>fimfn: removelocais fecha o escopo e a função fica</h3>
+        <div class="meta"><span class="file">sintatico.y</span><span class="file">utils.c</span><i class="tag nv">novo</i></div>
+        <div class="txt">
+          <p>A quarta ação de <code>funcao</code> chama <code>removelocais</code>, que desce o <code>topotab</code> enquanto o topo tiver escopo <code>'L'</code>. Como a tabela é uma pilha, tudo o que a função declarou está no topo: saem <code>c</code>, <code>b</code> e <code>a</code>.</p>
+          <p>A entrada <code>maior</code> fica, com escopo <code>'G'</code>, rótulo, <code>npar</code> e <code>par[]</code>, para o principal e as funções seguintes poderem chamá-la. <code>escopo</code> volta a <code>'G'</code> e <code>posfunc</code> a -1; dali em diante um <code>retorne</code> dá erro.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y (ação ④)<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-7">      T_INICIO lista_comandos T_FIMFN
+        {
+            removelocais();
+            escopo = 'G';
+            posfunc = -1;
+        }
+    ;</code></pre></div>
+            <div class="code"><div class="ch">utils.c<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-6">// No fimfn: retira da tabela os parametros e variaveis locais
+void removelocais()
+{
+    while (topotab >= 0 &amp;&amp; tabsimb[topotab].esc == 'L')
+        topotab--;
+}</code></pre></div>
+            <p class="warn">O <code>fimfn</code> não gera instrução: a saída da função é sempre pelo <code>RTSP</code> de um <code>retorne</code>. O compilador não confere se todo caminho termina em <code>retorne</code>.</p>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Tabela depois do fimfn (topotab 5 → 2)</div><div class="scroll"><table class="tab">
+              <thead><tr><th>#</th><th>nome</th><th>tipo</th><th class="r">end</th><th>esc</th><th>cat</th><th>rot</th><th class="r">npar</th><th>par[]</th></tr></thead>
+              <tbody>
+                <tr><td>0</td><td>x</td><td>int</td><td class="r">0</td><td>G</td><td>var</td><td></td><td></td><td></td></tr>
+                <tr><td>1</td><td>y</td><td>int</td><td class="r">1</td><td>G</td><td>var</td><td></td><td></td><td></td></tr>
+                <tr class="new"><td>2</td><td>maior</td><td>int</td><td class="r">-5</td><td>G</td><td>fun</td><td>L1</td><td class="r">2</td><td>int int</td></tr>
+                <tr class="gone"><td>3</td><td>a</td><td>int</td><td class="r">-4</td><td>L</td><td>par</td><td></td><td></td><td></td></tr>
+                <tr class="gone"><td>4</td><td>b</td><td>int</td><td class="r">-3</td><td>L</td><td>par</td><td></td><td></td><td></td></tr>
+                <tr class="gone"><td>5</td><td>c</td><td>log</td><td class="r">0</td><td>L</td><td>var</td><td></td><td></td><td></td></tr>
+              </tbody></table></div></div>
+            <div class="box"><div class="bh">Gera na MVS</div><p class="none">Nada.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="dec" id="outra-fn"><div class="dm"></div><div class="dt"><b>Outra fn?</b> Sim: volta ao passo 3 (<code>lista_rotinas funcao</code>), com um rótulo novo (L2, L3…). Não, chegou o <code>inicio</code>: a regra <code>rotinas</code> emite <code>L0 NADA</code> (passo 2) e começa o principal.</div></div>
+
+    <!-- 10 -->
+    <section class="st" id="p10">
+      <div class="num">10</div>
+      <div>
+        <h3>Chamada: nome( reserva o lugar do retorno com AMEM 1</h3>
+        <div class="meta"><span class="file">sintatico.y</span><i class="tag nv">novo</i><i class="tag al">termo ganhou | chamada</i></div>
+        <div class="txt">
+          <p>A chamada é um <code>termo</code>, então pode estar dentro de qualquer expressão. Ao ler <code>T_IDFUNC</code>, a ação procura o nome, confere que é <code>FUN</code> e emite <code>AMEM 1</code>, que reserva na pilha da MVS a posição do valor de retorno (o <code>d-5</code> do passo 5).</p>
+          <p>Na pilha semântica ficam a posição da função (<code>'p'</code>) e o contador de argumentos (<code>'n'</code>), começando em 0.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y<button class="cp" type="button">Copiar</button></div><pre><code data-new="4,7-17">termo
+    : ...
+    | T_ABRE expressao T_FECHA
+    | chamada
+    ;
+
+chamada
+    : T_IDFUNC
+        {
+            int pos = buscasimbolo(atomo);
+            if (tabsimb[pos].cat != FUN)
+                yyerror("O identificador nao e uma funcao");
+            fprintf(yyout, "\tAMEM\t1\n");
+            empilha(pos, 'p');
+            empilha(0, 'n');
+        }
+      lista_argumentos T_FECHA
+      ...</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Gera na MVS</div><div class="mvl gen" data-l="28" data-p="10"></div></div>
+            <div class="box"><div class="bh">Pilha semântica (base à esquerda)</div><div class="ps">
+              <div class="row"><span>depois de maior(</span><span class="chips"><i class="chip old">(2,'c')</i><i class="chip">(2,'p')</i><i class="chip top">(0,'n')</i></span></div>
+              <p style="margin:0;font-size:13px;color:var(--mut)">(2,'c') são as 2 globais guardadas no passo 2; (2,'p') é a posição de maior na tabela.</p>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section class="st" id="p11">
+      <div class="num">11</div>
+      <div>
+        <h3>Argumentos: cada expressão confere tipo e quantidade</h3>
+        <div class="meta"><span class="file">sintatico.y</span><i class="tag nv">novo</i></div>
+        <div class="txt">
+          <p>Cada argumento é uma <code>expressao</code>: seu código deixa o valor na pilha da MVS, exatamente na posição do parâmetro correspondente. A ação tira da pilha semântica o tipo (<code>'t'</code>), o contador (<code>'n'</code>) e a posição (<code>'p'</code>), confere se ainda cabe argumento e se o tipo bate com <code>par[narg]</code>, e devolve <code>p</code> e <code>n+1</code>.</p>
+          <p>Como cada chamada empilha os próprios <code>p</code> e <code>n</code>, chamadas aninhadas como <code>quadrado(quadrado(x))</code> funcionam: a de dentro termina e desempilha os seus antes que a de fora continue.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-16">lista_argumentos
+    : /* vazio */
+    | lista_argumentos expressao
+        {
+            int t = desempilha('t');
+            int narg = desempilha('n');
+            int pos = desempilha('p');
+            if (narg == tabsimb[pos].npar)
+                yyerror("Numero de argumentos maior que o numero de parametros");
+            if (t != tabsimb[pos].par[narg])
+                yyerror("Tipo do argumento incompativel com o tipo do parametro");
+            empilha(pos, 'p');
+            empilha(narg + 1, 'n');
+        }
+    ;</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Gera na MVS: os argumentos x e y</div><div class="mvl gen" data-l="28-30" data-p="11"></div></div>
+            <div class="box"><div class="bh">Pilha semântica</div><div class="ps">
+              <div class="row"><span>lido x</span><span class="chips"><i class="chip old">(2,'c')</i><i class="chip">(2,'p')</i><i class="chip">(0,'n')</i><i class="chip top">(INT,'t')</i></span></div>
+              <div class="row"><span>após a ação</span><span class="chips"><i class="chip old">(2,'c')</i><i class="chip">(2,'p')</i><i class="chip top">(1,'n')</i></span></div>
+              <div class="row"><span>após y</span><span class="chips"><i class="chip old">(2,'c')</i><i class="chip">(2,'p')</i><i class="chip top">(2,'n')</i></span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="dec"><div class="dm"></div><div class="dt"><b>Outro argumento?</b> Sim: o passo 11 se repete. Não, chegou o <code>)</code>: segue para o passo 12.</div></div>
+
+    <!-- 12 -->
+    <section class="st" id="p12">
+      <div class="num">12</div>
+      <div>
+        <h3>No ")": confere npar, gera SVCP e DSVS Lx</h3>
+        <div class="meta"><span class="file">sintatico.y</span><i class="tag nv">novo</i></div>
+        <div class="txt">
+          <p>A ação final da chamada confere se o número de argumentos é igual a <code>npar</code> (o passo 11 só pega argumentos a mais; aqui pegam-se os que faltam). Depois <code>SVCP</code> empilha o endereço de volta e <code>DSVS L1</code> salta para o rótulo guardado em <code>rot</code>.</p>
+          <p>Para a expressão que contém a chamada, o resultado é um valor do tipo da função, então ela empilha esse tipo como <code>'t'</code>, igual a qualquer termo. É por isso que <code>escreva maior(x y)</code> passa na checagem de tipo.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">sintatico.y<button class="cp" type="button">Copiar</button></div><pre><code data-new="1-11">      lista_argumentos T_FECHA
+        {
+            int narg = desempilha('n');
+            int pos = desempilha('p');
+            if (narg != tabsimb[pos].npar)
+                yyerror("Numero de argumentos diferente do numero de parametros");
+            fprintf(yyout, "\tSVCP\n");
+            fprintf(yyout, "\tDSVS\tL%d\n", tabsimb[pos].rot);
+            empilha(tabsimb[pos].tipo, 't');
+        }
+    ;</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Gera na MVS: a chamada inteira</div><div class="mvl gen" data-l="28-32" data-p="12"></div></div>
+            <div class="box"><div class="bh">Pilha semântica</div><div class="ps">
+              <div class="row"><span>após o )</span><span class="chips"><i class="chip old">(2,'c')</i><i class="chip top">(INT,'t')</i></span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 -->
+    <section class="st last" id="p13">
+      <div class="num">13</div>
+      <div>
+        <h3>Na MVS: SVCP, ENSP e RTSP fazem a ida e a volta</h3>
+        <div class="meta"><span class="file">mvs.c</span><i class="tag bs">já existia</i></div>
+        <div class="txt">
+          <p>A máquina não mudou. <code>SVCP</code> guarda <code>i + 2</code>, a instrução seguinte ao <code>DSVS</code>. <code>ENSP</code> empilha o <code>d</code> do chamador e faz <code>d</code> apontar para a próxima posição, onde ficam as locais. <code>RTSP n</code> lê o <code>d</code> antigo e o endereço de volta do topo e baixa <code>s</code> em <code>n + 2</code>: somem o controle e os parâmetros, e o valor de retorno fica no topo, pronto para o <code>ESCR</code>.</p>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="code"><div class="ch">mvs.c<button class="cp" type="button">Copiar</button></div><pre><code>        case SVCP:
+            s = s + 1;
+            M[s] = i + 2;
+            i++;
+            break;
+        case ENSP:
+            s = s + 1;
+            M[s] = d;
+            d = s + 1;
+            i++;
+            break;
+        case RTSP:
+        {
+            int nropar = P[i].o;
+            d = M[s];
+            i = M[s - 1];
+            s = s - (nropar + 2);
+            break;
+        }</code></pre></div>
+          </div>
+          <div>
+            <div class="box"><div class="bh">Execução com x = 3 e y = 7 (estado depois de cada instrução)</div><div class="scroll"><table class="tab">
+              <thead><tr><th>instrução</th><th class="r">s</th><th class="r">d</th><th>efeito</th></tr></thead>
+              <tbody>
+                <tr><td>AMEM 1</td><td class="r">2</td><td class="r">-1</td><td>M[2]: lugar do retorno</td></tr>
+                <tr><td>CRVG 0</td><td class="r">3</td><td class="r">-1</td><td>M[3] = 3 (vira a)</td></tr>
+                <tr><td>CRVG 1</td><td class="r">4</td><td class="r">-1</td><td>M[4] = 7 (vira b)</td></tr>
+                <tr><td>SVCP</td><td class="r">5</td><td class="r">-1</td><td>M[5] = 32, posição do ESCR</td></tr>
+                <tr><td>ENSP</td><td class="r">6</td><td class="r">7</td><td>M[6] = -1, d antigo</td></tr>
+                <tr><td>AMEM 1</td><td class="r">7</td><td class="r">7</td><td>M[7] = c</td></tr>
+                <tr><td colspan="4" style="color:var(--mut)">3 &gt; 7 é falso: DSVF vai para L2</td></tr>
+                <tr><td>CRVL -3</td><td class="r">8</td><td class="r">7</td><td>carrega M[4] = 7</td></tr>
+                <tr class="new"><td>ARZL -5</td><td class="r">7</td><td class="r">7</td><td>M[2] = 7</td></tr>
+                <tr><td>DMEM 1</td><td class="r">6</td><td class="r">7</td><td>c sai da pilha</td></tr>
+                <tr class="new"><td>RTSP 2</td><td class="r">2</td><td class="r">-1</td><td>d = M[6], i = M[5], s = 6 - 4</td></tr>
+                <tr><td>ESCR</td><td class="r">1</td><td class="r">-1</td><td>escreve M[2] = 7</td></tr>
+              </tbody></table></div>
+              <p class="none" style="border-top:1px solid var(--rule)">Valores tirados do modo de depuração da MVS. Ela conta as instruções a partir de 0, então o ESCR da linha 33 é a posição 32.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <p>Código de <code>compilador_trabalho/funcao-com-retorno</code> (lexico.l, sintatico.y, utils.c) comparado com <code>compilador_simples/Projeto-Compilador-codigo_origem</code>; <code>mvs.c</code> é do código-base. Os trechos foram copiados dos arquivos; onde aparece <code>...</code>, uma parte foi cortada para caber.</p>
+    <p>A tradução do exemplo 2 foi gerada pelo compilador entregue e é igual à do enunciado.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])')|\b(int|char|void|for|if|else|while|return|typedef|struct|enum|case|break)\b|\b(T_[A-Z]+)\b/g;
+  const hl = src => {
+    let o = '', last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      o += esc(src.slice(last, m.index));
+      const c = m[1] ? 'cm' : m[2] ? 's1' : m[3] ? 'kw' : 'tk';
+      o += '<span class="' + c + '">' + esc(m[0]).split('\n').join('</span>\n<span class="' + c + '">') + '</span>';
+      last = re.lastIndex;
+    }
+    return o + esc(src.slice(last));
+  };
+  const list = t => {
+    const out = [];
+    (t || '').split(',').forEach(p => {
+      if (!p) return;
+      const [a, b] = p.split('-').map(Number);
+      for (let i = a; i <= (b || a); i++) out.push(i);
+    });
+    return out;
+  };
+  const srcs = new WeakMap();
+  document.querySelectorAll('pre code').forEach(el => {
+    const src = el.textContent.replace(/^\n/, '').replace(/\s+$/, '');
+    srcs.set(el, src);
+    const nw = new Set(list(el.dataset.new));
+    el.innerHTML = hl(src).split('\n').map((l, i) => '<span class="l' + (nw.has(i + 1) ? ' nw' : '') + '">' + (l || ' ') + '</span>').join('');
+  });
+  document.querySelectorAll('.cp').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const el = btn.closest('.code').querySelector('code');
+      const done = t => { btn.textContent = t; setTimeout(() => { btn.textContent = 'Copiar'; }, 1500); };
+      try {
+        navigator.clipboard.writeText(srcs.get(el)).then(() => done('Copiado'), () => done('Não deu'));
+      } catch (e) { done('Não deu'); }
+    });
+  });
+
+  // teste2.mvs: [rotulo, instrucao, argumento, passo que gerou (0 = codigo-base)]
+  const M = [
+    ['', 'INPP', '', 0], ['', 'AMEM', '2', 0], ['', 'DSVS', 'L0', 2], ['L1', 'ENSP', '', 3],
+    ['', 'AMEM', '1', 6], ['', 'CRVL', '-4', 7], ['', 'CRVL', '-3', 7], ['', 'CMMA', '', 0],
+    ['', 'ARZL', '0', 7], ['', 'CRVL', '0', 7], ['', 'DSVF', 'L2', 0], ['', 'CRVL', '-4', 7],
+    ['', 'ARZL', '-5', 8], ['', 'DMEM', '1', 8], ['', 'RTSP', '2', 8], ['', 'DSVS', 'L3', 0],
+    ['L2', 'NADA', '', 0], ['', 'CRVL', '-3', 7], ['', 'ARZL', '-5', 8], ['', 'DMEM', '1', 8],
+    ['', 'RTSP', '2', 8], ['L3', 'NADA', '', 0], ['L0', 'NADA', '', 2], ['', 'LEIA', '', 0],
+    ['', 'ARZG', '0', 0], ['', 'LEIA', '', 0], ['', 'ARZG', '1', 0], ['', 'AMEM', '1', 10],
+    ['', 'CRVG', '0', 11], ['', 'CRVG', '1', 11], ['', 'SVCP', '', 12], ['', 'DSVS', 'L1', 12],
+    ['', 'ESCR', '', 0], ['', 'DMEM', '2', 0], ['', 'FIMP', '', 0]
+  ];
+  const row = (n, cls, tag) => {
+    const [lb, op, ar, p] = M[n - 1];
+    const t = tag && p ? '<a class="tg" href="#p' + p + '" aria-label="passo ' + p + '">' + p + '</a>' : '<span></span>';
+    return '<div class="mv ' + cls + '"><span class="n">' + n + '</span><span class="lb">' + lb + '</span><span class="op">' + op + '</span><span class="ag">' + ar + '</span>' + t + '</div>';
+  };
+  const full = document.getElementById('full');
+  if (full) full.innerHTML = M.map((r, i) => row(i + 1, r[3] ? '' : 'base', true)).join('');
+  document.querySelectorAll('.gen').forEach(box => {
+    const p = Number(box.dataset.p);
+    let prev = 0, h = '';
+    list(box.dataset.l).forEach(n => {
+      if (prev && n !== prev + 1) h += '<div class="mv gap"><span></span><span></span><span>⋯</span><span></span><span></span></div>';
+      h += row(n, M[n - 1][3] === p ? 'on' : 'dim', false);
+      prev = n;
+    });
+    box.innerHTML = h;
+  });
+}
+</script>
+</body>
+</html>

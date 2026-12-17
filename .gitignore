@@ -1,0 +1,24 @@
+# Arquivos gerados pelo flex e pelo bison
+lexico.c
+sintatico.c
+sintatico.h
+sintatico.output
+
+# Executaveis
+simples
+mvs/mvs
+*.o
+*.out
+*.exe
+
+# Codigo MVS gerado ao compilar os exemplos
+# (as traducoes de referencia em exemplos/esperado/ sao mantidas)
+*.mvs
+!**/esperado/*.mvs
+
+# Compactados e arquivos temporarios
+*.zip
+*~
+*.swp
+.DS_Store
+.vscode/

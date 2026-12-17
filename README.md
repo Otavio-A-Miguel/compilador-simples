@@ -30,7 +30,7 @@ O repositório traz duas versões do compilador:
 │       └── esperado/         tradução MVS esperada de cada exemplo
 ├── mvs/
 │   └── mvs.c                 simulador da Máquina Virtual Simples
-├── docs/                     material de estudo (PDF e HTML) sobre o funcionamento do compilador
+├── docs/                     enunciado do trabalho e material de estudo (PDF e HTML)
 ├── Makefile                  compila tudo (make), roda os testes (make teste), limpa (make limpa)
 └── testes.sh                 script de testes
 ```
@@ -239,8 +239,9 @@ L0	NADA
 
 ## Documentação
 
-A pasta [`docs/`](docs) tem material de estudo sobre o compilador:
+A pasta [`docs/`](docs) tem o enunciado do trabalho e material de estudo sobre o compilador:
 
+- [`enunciado.pdf`](docs/enunciado.pdf): enunciado do trabalho "Função com retorno", com os 4 exemplos e as traduções esperadas
 - [`fluxograma-compilador.pdf`](docs/fluxograma-compilador.pdf): como o compilador funciona do começo ao fim, numa passada só
 - [`funcoes-adicionadas-compilador.pdf`](docs/funcoes-adicionadas-compilador.pdf): cada função, regra e token novo da versão com funções, comparada com a versão base
 - [`resumo-funcoes-compilador.pdf`](docs/resumo-funcoes-compilador.pdf): resumo do que foi adicionado para aceitar funções, seguindo um exemplo do começo ao fim
